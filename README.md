@@ -12,6 +12,9 @@
 
 </div>
 
+> [!NOTE]
+> **Special thanks** to [@jessicanataliagta](https://github.com/jessicanataliagta) and everyone who contributed to [AndroidRecomp](https://github.com/jessicanataliagta/AndroidRecomp). Their work was a valuable reference for bringing *Gangstar: West Coast Hustle* to PC.
+
 ## ✨ Highlights
 
 This unofficial compatibility layer supports the Android version of **Gangstar: West Coast Hustle HD 3.1.2**.
