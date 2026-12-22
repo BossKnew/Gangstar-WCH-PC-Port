@@ -6,7 +6,7 @@ from struct import pack, pack_into, unpack_from
 from array import array
 import io
 from elftools.elf.elffile import ELFFile
-from game_inputs import LIBRARY, apk_member
+from game_inputs import LIBRARY, PACKS, STOCK, apk_member
 from runtime_assets import image_delta
 
 out = Path('build')
@@ -63,17 +63,22 @@ for name in ('.rel.dyn','.rel.plt'):
 # Both the string loader and glyph preloader use this GOT entry. Move the
 # language array beyond PT_LOAD, keeping the sentinel and SHEETS intact.
 langs=0x4af000
-zh_ext, tw_ext, zh_label, tw_label = langs+48, langs+64, langs+80, langs+96
 assert all(seg['p_vaddr']+seg['p_memsz']<=langs for seg in elf.iter_segments() if seg['p_type']=='PT_LOAD')
 assert word(0x4a0f64)==0x4a2a70 and word(0x4a2a8c)==0 and word(0x4a2a88)==0x427b54
 img[langs:langs+28]=img[0x4a2a70:0x4a2a8c]
-put(langs+28,zh_ext)
-put(langs+32,tw_ext)
-put(langs+36,0)
+total = STOCK + len(PACKS)
+put(langs+4*total,0)
 put(0x4a0f64,langs)
-for location,value in ((zh_ext,'chinese'),(tw_ext,'taiwan'),(zh_label,'简体中文'),(tw_label,'繁體中文')):
-    raw=value.encode('utf-8')+b'\0'
-    img[location:location+len(raw)]=raw
+location = langs + 4*(total+1)
+labels = {}
+for index, language in enumerate(PACKS, STOCK):
+    put(langs+4*index,location)
+    raw = language.extension.encode('ascii') + b'\0'
+    labels[index] = location + len(raw)
+    raw += language.label.encode('utf-8') + b'\0'
+    assert location + len(raw) <= len(img)
+    img[location:location+len(raw)] = raw
+    location += len(raw)
 
 with open(out/'imports.h','w') as h:
     print('#pragma once\nenum Import {',file=h)
@@ -86,6 +91,7 @@ with open(out/'imports.h','w') as h:
     print(f'constexpr unsigned aimedVehicle=0x{aimedVehicle:x};',file=h)
     print(f'constexpr unsigned aimedPlayer=0x{aimedPlayer:x};',file=h)
     print(f'constexpr unsigned languageCount=0x{languageCount:x}, languageTable=0x{langs:x};',file=h)
+    print(f'constexpr unsigned languageCapacity={total};',file=h)
     print(f'constexpr unsigned endSceneResume=0x{(sceneEndSite+2)|1:x};',file=h)
     print('constexpr unsigned ctors=0x%x, ctorCount=%d;'%(sec('.init_array')['sh_addr'],sec('.init_array')['sh_size']//4),file=h)
     for s in dyn:
@@ -207,7 +213,8 @@ def shift(d,a,k,kind):
     rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),k));addflags()
 
 # One 12-sheet row per language. Keep the style fields at +158..+167
-# intact and append rows 7 and 8 at +168, expanding the sole allocation.
+# intact and append the extra rows at +168, expanding the sole allocation.
+managerSize = 0x168 + 12*4*len(PACKS)
 pack_access = {0x335404:0x5808, 0x335418:0x5808,  # loaded?
                0x33573a:0x589c, 0x335766:0x589c, 0x335782:0x505a, # unload
                0x335a32:0x5019, 0x335b9e:0x592b}  # load, getString
@@ -223,11 +230,11 @@ def thumb(x):
         mem(d,T,0,x&0x800)
     elif pc==0x2bc4e4:
         assert x==0x20b4
-        imm(R[0],0x1c8//2)
+        imm(R[0],managerSize//2)
     elif pc in (0x3354fc,0x335544):
         assert x==0x1c20
         imm(T,0)
-        for off in range(0x168,0x1c8,4): mem(T,R[4],off,False)
+        for off in range(0x168,managerSize,4): mem(T,R[4],off,False)
         mov(R[0],R[4])
     elif pc in (0x335434,0x335cb0,0x335d7c):
         assert x in (0x2c07,0x2d07)
@@ -277,8 +284,7 @@ def thumb(x):
         addr(T,T,disp=-1)
         mem(T,R[5],0x14,False)           # left arrow from English
     elif pc==0x2d8afe:
-        # A confirmed language change is a cache boundary. Both Chinese
-        # faces use font01, so testing only the Japanese flag misses TC->SC.
+        # Several locales share the font01 filename with different outlines.
         # Use the original ClearFonts + preload path before updating labels.
         assert x==0x2800
         branch(0x2d8b6a)
@@ -292,14 +298,12 @@ def thumb(x):
         branch(0x3909f0)
     elif pc==0x2d3cfe:
         # Never index past Language::s_languageIds. The selector must
-        # display the Chinese autonym even with a different pack active.
+        # display each autonym even with a different pack active.
         assert x==0x58d1
-        alu(R[2],7*4,7)
-        imm(R[0],zh_label)
-        branch(0x2d3d04,4)
-        alu(R[2],8*4,7)
-        imm(R[0],tw_label)
-        branch(0x2d3d04,4)
+        for index, label in labels.items():
+            alu(R[2],index*4,7)
+            imm(R[0],label)
+            branch(0x2d3d04,4)
         mov(R[0],R[6])
         addr(T,a,b);mem(d,T,0,True)
     elif pc==0x327fe0:

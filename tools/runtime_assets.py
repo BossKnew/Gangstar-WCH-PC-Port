@@ -4,7 +4,8 @@ from struct import pack, unpack_from
 import zipfile
 import zlib
 
-from game_inputs import DATA, LIBRARY, MENU, ROOT, apk_member, apk_path, chinese_packs_present, read_menu
+from game_inputs import (DATA, LIBRARY, MENU, PACKS, PC_VERSION, ROOT, STOCK,
+                         active_packs, apk_member, apk_path, read_menu)
 from pc_menu import build_menu, write_labels
 
 LITERAL = 0xffffffff
@@ -123,8 +124,8 @@ def text_delta(source, target):
     return delta.finish(target)
 
 
-def localized_files():
-    for region, extension in (('zh-CN', 'chinese'), ('zh-TW', 'taiwan')):
+def localized_files(packs):
+    for region, extension, _, _ in packs:
         folder = ROOT / 'localization' / region
         names = ['font01.ttf'] + (['font02.ttf'] if region == 'zh-CN' else [])
         names += sorted(p.name for p in DATA.glob('*.english*') if p.suffix in ('.english', '.glyph'))
@@ -151,6 +152,35 @@ def original_icon():
     return pack('<HHHBBBBHHII', 0, 1, 1, w, h, 0, 0, 1, 32, len(png), 22) + png
 
 
+def resource_script():
+    version = PC_VERSION.replace('.', ',') + ',0'
+    return f'''1 ICON "app.ico"
+2 RCDATA "runtime.bin"
+1 VERSIONINFO
+FILEVERSION {version}
+PRODUCTVERSION {version}
+FILEOS 0x40004L
+FILETYPE 0x1L
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "FileDescription", "Gangstar West Coast Hustle for PC"
+      VALUE "FileVersion", "{PC_VERSION}"
+      VALUE "OriginalFilename", "GangstarWCH.exe"
+      VALUE "ProductName", "GangstarWCH-PC"
+      VALUE "ProductVersion", "{PC_VERSION}"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END
+'''
+
+
 def main():
     out = ROOT / 'build'
     write_labels(out)
@@ -164,9 +194,15 @@ def main():
         if entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise SystemExit('Unsupported APK compression')
     data = read_menu()
-    zh = chinese_packs_present()
+    packs = active_packs()
     with (out/'runtime_plan.h').open('w', encoding='ascii') as h, (out/'runtime.bin').open('wb') as blob:
-        print(f'constexpr bool hasChinesePacks = {str(zh).lower()};', file=h)
+        print(f'constexpr char pcVersion[]="{PC_VERSION}";', file=h)
+        print(f'constexpr unsigned stockLanguages={STOCK}, packCount={len(packs)}, '
+              'languageTotal=stockLanguages+packCount;', file=h)
+        print('constexpr struct { const char *region, *extension; } locales[]={', file=h)
+        for language in PACKS:
+            print(f'    {{"{language.region}", "{language.extension}"}},', file=h)
+        print('};', file=h)
         print(f'constexpr unsigned apkSize={len(raw)}, libOffset={start}, packedSize={entry.compress_size}, '
               f'libSize={entry.file_size}, compression={entry.compress_type};', file=h)
         print(f'constexpr unsigned menuSize={len(data)}, streamSize={len(zlib.decompress(data[8:]))};', file=h)
@@ -178,13 +214,12 @@ def main():
             blob.write(delta)
         add('', '', (out/'image.delta').read_bytes())
         add(MENU, 'pc-menu.swf', menu_delta())
-        if zh:
-            for fields in localized_files():
-                add(*fields)
+        for fields in localized_files(packs):
+            add(*fields)
         print('};', file=h)
     (out/'app.ico').write_bytes(original_icon())
-    (out/'runtime.rc').write_text('1 ICON "app.ico"\n2 RCDATA "runtime.bin"\n', encoding='ascii')
-    print(f'Runtime assets ready. Languages: {9 if zh else 7}.')
+    (out/'runtime.rc').write_text(resource_script(), encoding='ascii')
+    print(f'Runtime assets ready. Languages: {STOCK + len(packs)}.')
 
 
 if __name__ == '__main__':

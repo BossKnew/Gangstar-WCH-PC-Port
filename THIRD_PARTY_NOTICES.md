@@ -15,7 +15,8 @@ The [stb license](https://github.com/nothings/stb/blob/master/LICENSE) and the l
 ## Local build tools and optional inputs
 
 - [pyelftools](https://github.com/eliben/pyelftools) 0.33 is public domain. Its bundled Construct parser has a separate license. [fontTools](https://github.com/fonttools/fonttools) 4.69.1 uses MIT with additional notices for external components. These Python packages are development dependencies and are absent from the portable ZIP.
-- [Adobe Source Han Sans](https://github.com/adobe-fonts/source-han-sans) SC and TC Medium glyphs are adapted for the optional local language packs. See [SIL OFL 1.1](third_party/SourceHanSans-OFL.txt). The reserved font name is Source. The OFL covers the Adobe font material. It does not grant rights to any game font or translation.
+- [Adobe Source Han Sans](https://github.com/adobe-fonts/source-han-sans) SC, TC and K Medium provide Chinese and Korean text and the CJK language names. See [SIL OFL 1.1](third_party/SourceHanSans-OFL.txt). The reserved font name is Source.
+- [Rubik](https://github.com/googlefonts/rubik) provides Russian and Turkish text at weight 600. See [SIL OFL 1.1](third_party/Rubik-OFL.txt). The Korean, Russian and Turkish packs use static subsets named WCH UI. The font licenses apply to the corresponding font material and grant no rights to the original game fonts or translations.
 - The Windows host calls platform APIs from the Windows SDK. No Microsoft compiler, Windows SDK or Android runtime is bundled.
 
 ## Graphics runtimes in the full release

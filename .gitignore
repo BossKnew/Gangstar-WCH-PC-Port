@@ -4,8 +4,10 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
-!/README.es-419.md
-!/README.zh-CN.md
+!/README_es.md
+!/README_fr.md
+!/README_ja.md
+!/README_zh-Hans.md
 !/LICENSE
 !/LICENSE.md
 !/LICENSE.txt
@@ -41,6 +43,7 @@
 !/third_party/stb_vorbis.c
 !/third_party/stb_image.h
 !/third_party/SourceHanSans-OFL.txt
+!/third_party/Rubik-OFL.txt
 !/third_party/smaa/
 /third_party/smaa/*
 !/third_party/smaa/LICENSE.txt

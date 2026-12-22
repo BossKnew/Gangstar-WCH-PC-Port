@@ -1,4 +1,4 @@
-"""Build/check the two independent PC Chinese language packs for 3.1.2."""
+"""Build and verify the private 3.1.2 translation sheets and font subsets."""
 from collections import Counter, defaultdict
 from pathlib import Path
 from struct import pack, unpack_from
@@ -6,13 +6,21 @@ import argparse
 import json
 import os
 import re
-from check_chinese_layout import verify_layout
+import string
+import unicodedata
+from io import BytesIO
+from fontTools.ttLib import TTFont
+from check_chinese_layout import verify_layout, visible
+from local_fonts import add_selector_and_chinese, build_ui_font, han
 from pc_menu import labels
-from game_inputs import ROOT as root, DATA as data
+from game_inputs import PACKS, ROOT as root, DATA as data
 
-packs = [('zh-CN', 'strings', 'chinese', 'SC', 27), ('zh-TW', 'strings-TW', 'taiwan', 'TC', 28)]
-selector = "简体中文繁體中文"
-ttc = Path(os.environ.get('WCH_SDK_ROOT') or root / 'sdk') / 'Fonts/SourceHanSans.ttc'
+font_dir = Path(os.environ.get('WCH_SDK_ROOT') or root / 'sdk') / 'Fonts'
+chinese_faces = {'zh-CN': (27, 'SC'), 'zh-TW': (28, 'TC')}
+alphabets = {
+    'ru-RU': 'Ёё' + ''.join(map(chr, range(0x410, 0x450))),
+    'tr-TR': 'ÇçĞğIıİiÖöŞşÜüÂâÎîÛû',
+}
 # English and Japanese self-names, brands, model numbers and format samples.
 verbatim = {'menu': {*range(2, 9), 17, 129}, 'global': {4, 51, 263}, 'init': {2, 3}}
 # The bilingual editorial glossary is local to the translation project.
@@ -33,7 +41,7 @@ def check_names(cn, tw):
     print('Regional names and forms of address verified.')
 
 
-def check_row(sheet, i, en, line, taiwan):
+def check_row(sheet, i, en, line, region):
     label = f'{sheet}:{i}'
     if not line or re.search(r'[\x00\t�|]|\\(?![01n])', line):
         raise ValueError(f'{label} invalid character or escape')
@@ -45,20 +53,27 @@ def check_row(sheet, i, en, line, taiwan):
         if line != en:
             raise ValueError(f'{label} credit changed')
         return
-    if not re.search('[一-龥]', line):
-        raise ValueError(f'{label} untranslated: {line}')
+    if not visible(line).strip() or not unicodedata.is_normalized('NFC', line):
+        raise ValueError(f'{label} empty or unnormalized text')
     if re.findall(r'\\[01]', line) != [r'\0', r'\1'] * line.count(r'\0'):
         raise ValueError(f'{label} unbalanced emphasis')
     if sheet != 'menu' and en.count(r'\0') != line.count(r'\0'):
         raise ValueError(f'{label} missing or extra emphasis')
-    if en.count('%v') != line.count('%v') or len(line.encode()) + line.count('\\')*32 >= 1024:
+    if (en.count('%v') != line.count('%v') or en.count(r'\n') != line.count(r'\n')
+            or len(line.encode()) + line.count('\\')*32 >= 1024):
         raise ValueError(f'{label} invalid placeholder or oversized text')
+    if region not in chinese_faces:
+        if sheet.startswith('ch') and en.strip()==line.strip() and len(en.split())>2:
+            raise ValueError(f'{label} untranslated: {line}')
+        return
+    if not re.search('[一-龥]', line):
+        raise ValueError(f'{label} untranslated: {line}')
     if sheet.startswith('ch'):
         if line.count('\n') > 2 or re.search(r'\n[。！？、，）”]', line):
             raise ValueError(f'{label} subtitle layout')
         if re.search(r'帕申|帕丝洛|帕絲洛|佩罗德|佩羅德|山口[组組]|洛杉[矶磯]黑[帮幫]',line):
             raise ValueError(f'{label} obsolete name')
-        for word, target in (tw_terms if taiwan else terms).items():
+        for word, target in (tw_terms if region=='zh-TW' else terms).items():
             if re.search(r'\b'+re.escape(word)+r'\b', en, re.I) and target not in line:
                 raise ValueError(f'{label} check {word} -> {target}')
 
@@ -86,9 +101,10 @@ def encode_sheet(lines):
     return result
 
 
-def compile_text(source, ext):
-    files = {}
-    chars = set(selector)
+def read_translation(language):
+    source = root / 'localization' / language.directory
+    texts = {}
+    chars = set()
     count = 0
     sheets = sorted(data.glob('*.english'))
     if len(sheets) != 11:
@@ -96,117 +112,100 @@ def compile_text(source, ext):
     for english in sheets:
         sheet = english.stem
         original = read_sheet(english)
-        styles = read_sheet(english.with_suffix('.type'))
         rows = (source / (sheet + '.tsv')).read_text('utf-8-sig').splitlines()
-        if len(rows) != len(original) or len(styles) != len(rows):
+        if len(rows) != len(original):
             raise ValueError(f'{sheet}: expected {len(original)} rows, got {len(rows)}')
         lines = []
-        glyphs = defaultdict(Counter)
-        for i, (row, en, style) in enumerate(zip(rows, original, styles)):
+        for i, (row, en) in enumerate(zip(rows, original)):
             key, line = row.split('\t', 1)
             line = line.replace(r'\LF', '\n')
             if key != str(i):
                 raise ValueError(f'{sheet}:{i} wrong ID {key}')
-            check_row(sheet, i, en, line, ext=='taiwan')
+            check_row(sheet, i, en, line, language.region)
             lines.append(line)
-            visible = re.sub(r'\\[01n]|\n', '', line)
-            chars.update(visible)
+            chars.update(visible(line).replace('\n', ''))
+        texts[sheet] = lines
+        count += len(lines)
+    print(f'{len(sheets)} sheets, {count} rows, {len(chars)} distinct characters')
+    return texts, chars
+
+
+def compile_text(texts, ext):
+    files = {}
+    for sheet, lines in texts.items():
+        glyphs = defaultdict(Counter)
+        styles = read_sheet(data / (sheet + '.type'))
+        for line, style in zip(lines, styles, strict=True):
             if style.strip():
-                glyphs[style].update(visible)
+                glyphs[style].update(visible(line).replace('\n', ''))
         files[sheet+'.'+ext] = encode_sheet(lines)
         for style, freq in glyphs.items():
             files[f'{sheet}.{ext}.{style}.glyph'] = ''.join(c for c, _ in freq.most_common()).encode()
-        count += len(lines)
-    print(f'{len(sheets)} sheets, {count} rows, {len(chars)} distinct characters')
-    return files, chars
+    return files
 
 
-def build_font(base, wanted, face):
-    # The embedded FreeType supports the original TrueType metrics. Append
-    # quadratic outlines from SC or TC, keeping Latin kerning and advances.
-    from fontTools.ttLib import TTFont
-    from fontTools.pens.cu2quPen import Cu2QuPen
-    from fontTools.pens.transformPen import TransformPen
-    from fontTools.pens.ttGlyphPen import TTGlyphPen
-    from io import BytesIO
-    font = TTFont(data / base, recalcTimestamp=False)
-    src = face.getGlyphSet()
-    cmap = face.getBestCmap()
-    original = font.getBestCmap()
-    tables = [t for t in font['cmap'].tables if t.isUnicode() and t.format in (4, 12)]
-    for ch in sorted(wanted):
-        cp = ord(ch)
-        if cp in original and not (base == 'font01.ttf' and 0x4e00 <= cp <= 0x9fff):
-            continue
-        name = f'zh{cp:04X}'
-        glyph = src[cmap[cp]]
-        pen = TTGlyphPen(None)
-        quad = Cu2QuPen(pen, max_err=1, reverse_direction=True)
-        glyph.draw(TransformPen(quad, (1, 0, 0, 1, 0, 42)))
-        g = pen.glyph()
-        g.recalcBounds(font['glyf'])
-        font['glyf'][name] = g
-        font['hmtx'][name] = (glyph.width, g.xMin)
-        for t in tables:
-            t.cmap[cp] = name
-    font['maxp'].numGlyphs = len(font['glyf'].glyphs)
-    out = BytesIO()
-    font.save(out)
-    return out.getvalue()
+def prepare_pack(args, language, selector):
+    region = language.region
+    dest = root / 'localization' / region
+    print(region)
+    texts, chars = read_translation(language)
+    settings = {key: values[PACKS.index(language)] for key, _, values in labels()}
+    chars.update(''.join(settings.values()))
+    chars.update(''.join(selector))
+    # Dynamic cash, time, key names and other values can contain punctuation
+    # absent from the static dialogue. Keep the full printable ASCII range.
+    chars.update('×' + string.ascii_letters + string.digits + string.punctuation)
+    chars.update(alphabets.get(region, ''))
+    fonts = {'font01.ttf': chars}
+    if region == 'zh-CN':
+        fonts['font02.ttf'] = set(''.join(selector))  # common Japanese selector
+    files = {}
+    for name, required in fonts.items():
+        if args.check:
+            payload = (dest / name).read_bytes()
+        elif region in chinese_faces:
+            face = han(args.font, *chinese_faces[region])
+            payload = add_selector_and_chinese(name, required, face)
+        else:
+            payload = build_ui_font(region, required, args.font, args.rubik)
+        font = TTFont(BytesIO(payload))
+        mapping = font.getBestCmap()
+        missing = {ch for ch in required if ord(ch) not in mapping or
+                   (not ch.isspace() and not font['glyf'][mapping[ord(ch)]].numberOfContours)}
+        if missing:
+            raise ValueError(f'{region}/{name} missing: {missing}')
+        if name == 'font01.ttf':
+            verify_layout(data, font, texts, settings, selector, reflow=region not in chinese_faces)
+        files[name] = payload
+    files.update(compile_text(texts, language.extension))
+    if args.check:
+        for name, expected in files.items():
+            if (dest / name).read_bytes() != expected:
+                raise ValueError(f'Stale resource: {dest / name}')
+    return texts, dest, files
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--check', action='store_true', help='verify generated resources without writing')
-    parser.add_argument('--font', type=Path, default=ttc)
+    parser.add_argument('--chinese-only', action='store_true', help='only process the original two local packs')
+    parser.add_argument('--font', type=Path, default=font_dir / 'SourceHanSans.ttc')
+    parser.add_argument('--rubik', type=Path, default=font_dir / 'Rubik-VariableFont_wght.ttf')
     args = parser.parse_args()
-    texts = []
-    for region, directory, ext, family, index in packs:
-        print(region)
-        texts.append(build_pack(args, region, directory, ext, family, index))
-    check_names(*texts)
-
-
-def build_pack(args, region, directory, ext, family, index):
-    source = root / 'localization' / directory
-    dest = root / 'localization' / region
-    files, chars = compile_text(source, ext)
-    # The PC-only fields are rendered by the same regional font.
-    for key, en, cn, tw in labels():
-        chars.update(tw if family == 'TC' else cn)
-    chars.update('×0123456789SMAFP')
-    from fontTools.ttLib import TTFont
-    fonts = {'font01.ttf': chars}
-    if family=='SC':
-        fonts['font02.ttf'] = selector  # common Japanese selector
+    packs = PACKS[:2] if args.chinese_only else PACKS
+    # A language's autonym must render before the player confirms the switch.
+    selector = read_sheet(data / 'menu.english')[2:9] + [p.label for p in PACKS]
+    if args.chinese_only and args.check and not (root / 'localization' / 'ko-KR').exists():
+        selector = selector[:9]
+    pending = [prepare_pack(args, language, selector) for language in packs]
+    check_names(pending[0][0], pending[1][0])
     if not args.check:
-        face = TTFont(args.font, fontNumber=index)
-        expected = f'Source Han Sans {family} Medium'
-        if face['name'].getDebugName(1) != expected or face['head'].unitsPerEm != 1000:
-            raise ValueError(f'Expected {expected}, TTC index {index}')
-        for filename, required in fonts.items():
-            files[filename] = build_font(filename, required, face)
-        dest.mkdir(parents=True, exist_ok=True)
-        for filename, payload in files.items():
-            (dest / filename).write_bytes(payload)
-    texts={}
-    for name, expected in files.items():
-        path = dest / name
-        if path.read_bytes() != expected:
-            raise ValueError(f'Stale resource: {name}')
-        if name.endswith('.'+ext):
-            texts[path.stem]=read_sheet(path)
-    for filename, required in fonts.items():
-        font = TTFont(dest / filename)
-        mapping = font.getBestCmap()
-        missing = {ch for ch in required if ord(ch) not in mapping or
-                   (not ch.isspace() and not font['glyf'][mapping[ord(ch)]].numberOfContours)}
-        if missing:
-            raise ValueError(f'{filename} missing: {missing}')
-        if filename=='font01.ttf':
-            verify_layout(data, font, texts)
-    print('Pack and font coverage verified.')
-    return texts
+        # Finish validation of every locale before replacing any existing pack.
+        for _, dest, files in pending:
+            dest.mkdir(exist_ok=True)
+            for name, payload in files.items():
+                (dest / name).write_bytes(payload)
+    print(f'{len(pending)} language packs and font coverage verified.')
 
 
 if __name__ == '__main__':

@@ -45,29 +45,40 @@ static string basenameG(string name){
     if(name.empty() || name.back()=='.' || name.back()==' ' || name.find_first_of(":*?<>\"|")!=string::npos)return "";
     return name;
 }
+static const char* cacheRegion(string_view name){
+    using namespace gameFiles;
+    if(!packCount)return nullptr;
+    if(name=="font01.ttf" || name=="font02.ttf"){
+        // Original languages share the selector font. Japanese uses font02.
+        const U lang=selectedLanguage();
+        const U index=name=="font01.ttf" && lang>=stockLanguages && lang<languageTotal
+            ?lang-stockLanguages:0;
+        if(verbose)report("font region %s",locales[index].region);
+        return locales[index].region;
+    }
+    // The text and its glyph lists can open before the active font changes.
+    const auto dot=name.find('.');
+    if(dot==name.npos)return nullptr;
+    name.remove_prefix(dot+1);
+    const auto extension=name.substr(0,name.find('.'));
+    for(U i=0;i<packCount;++i)
+        if(extension==locales[i].extension)return locales[i].region;
+    return nullptr;
+}
 static U filenameOpen(const string& req,const char* mode){
     auto name=basenameG(req);
     if(name.empty())return 0;
     bool writeMode=strpbrk(mode,"wa+")!=nullptr;
     auto path=userdata/name;
     if(!writeMode && !fs::exists(path)){
-        // File extensions identify string packs even during a language
-        // change, before switchPack has selected the corresponding font.
-        bool tw=name.ends_with(".taiwan") || name.find(".taiwan.")!=string::npos;
-        const bool cn=name.ends_with(".chinese") || name.find(".chinese.")!=string::npos;
-        const bool font=gameFiles::hasChinesePacks && (name=="font01.ttf" || name=="font02.ttf");
-        if(font && name=="font01.ttf"){
-            U manager=w(0x4a38d8+0x44); // Application::GetInstance()->StringManager
-            tw=manager && w(manager+4)==8;
-            if(verbose)report("font region %s",tw?"zh-TW":"zh-CN");
-        }
-        path=(tw ? gameCache/"zh-TW" : (cn||font) ? gameCache/"zh-CN" : assets)/name;
+        const char* region=cacheRegion(name);
+        path=(region?gameCache/region:assets)/name;
         if(name=="newmenu_mahesh123.swf"){
             path=gameCache/"pc-menu.swf";
             if(!fs::is_regular_file(path))fail("Missing cached PC menu. Restart the game.");
         }
-        if((tw||cn||font) && !fs::is_regular_file(path))
-            fail("Missing cache/%s/%s. Restart the game.",tw?"zh-TW":"zh-CN",name.c_str());
+        if(region && !fs::is_regular_file(path))
+            fail("Missing cache/%s/%s. Restart the game.",region,name.c_str());
     }
     string m=mode;if(m.find('b')==string::npos)m+='b';
     auto fp=_wfopen(path.c_str(),wstring(m.begin(),m.end()).c_str());

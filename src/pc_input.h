@@ -432,7 +432,7 @@ static void processInput(float dt){
     if(interact())return;
     radioPointer(radio);
     if(game.mode==Mode::foot && (requestedCar || w(game.player+0x194)))return;
-    if((abs(wheel)>=WHEEL_DELTA || pressed['Q']) && game.mode!=Mode::scope){
+    if(abs(wheel)>=WHEEL_DELTA && game.mode!=Mode::scope){
         stopFiring(true);stopAim();
         callG(0x2e9921,{game.player,0}); // PlayerTest::switchWeapon checks its own lock
     }

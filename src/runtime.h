@@ -14,6 +14,7 @@
 namespace gameFiles {
 struct Plan { const char* source; const char* target; U offset; };
 #include "runtime_plan.h"
+static_assert(languageTotal<=languageCapacity, "Rebuild the translated code for the new language slots");
 using Bytes=span<const B>;
 
 static bool matches(Bytes bytes,const B* digest){
@@ -66,6 +67,7 @@ static vector<B> apply(Bytes recipe,Bytes source,const char* name){
     return result;
 }
 static void prepare(){
+    report("GangstarWCH-PC %s Windows x64",pcVersion);
     auto folder=gameRoot/"GameFiles";
     if(!fs::is_directory(folder)){
         // A source build runs in bin/ or build/. A portable copy has GameFiles/.
@@ -119,6 +121,6 @@ static void prepare(){
         if(!out)fail("Cannot write cache/%s. Extract the game to a writable folder.",plan.target);
         ++created;
     }
-    report("3.1.2 APK and menu verified. Languages=%u cache rebuilt=%u",hasChinesePacks?9:7,created);
+    report("3.1.2 APK and menu verified. Languages=%u cache rebuilt=%u",languageTotal,created);
 }
 }

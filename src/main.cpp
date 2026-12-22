@@ -15,14 +15,15 @@ static bool driving=false;
 static constexpr U gameApp=0x4a38d8, worldTime=0x4a3b7c;
 static void stabilizePhysics(){
     // GS3DStuff::update adds whole milliseconds to a 1/60 s accumulator.
-    // Near zero, 16/17 ms deltas can alternate between zero and two steps.
-    // Give the next step 2 ms of headroom. Repay the previous adjustment
-    // first, so the total phase shift stays in [0, 4 ms] even after a stall.
-    static float credit=0.f;
+    // Rounding can give 0/2 steps at 60 FPS or 1/3 at 30 FPS, visible as
+    // uneven travel. Leave margin on both sides of the next physics tick.
+    // Undo the previous offset first so time never drifts or gets discarded.
+    static float offset=0.f;
+    constexpr float halfStep=.5f/60.f,limit=.004f;
     U& accumulator=w(gameApp+0x60);
-    float remaining=bit_cast<float>(accumulator)-credit;
-    credit=clamp(.002f-remaining,0.f,.004f);
-    accumulator=bit_cast<U>(remaining+credit);
+    const float remaining=bit_cast<float>(accumulator)-offset;
+    offset=clamp(halfStep-remaining,-limit,limit);
+    accumulator=bit_cast<U>(remaining+offset);
 }
 static U playerAddress(){
     U p=w(0x4a3b70); // GS3DStuff::playerTest
@@ -41,6 +42,9 @@ static void logGameTime(FILE* csv){
     constexpr U ticksPerFrame=0x4a3a48;
     fprintf(csv,",%u,%u,%u",w(ticksPerFrame),w(worldTime),w(gameApp+0x64));
     U player=playerAddress(),body=player?w(player+0xd8):0;
+    // The on-foot body stays parked at the door while the vehicle moves.
+    U car=driving && player?w(player+0xe0):0;
+    if(pcInput::valid(car,0x2a0))body=w(car+0x29c);
     if(body>=0x1000000 && body<=heapEnd-12)
         fprintf(csv,",%.6f,%.6f",bit_cast<float>(w(body+4)),bit_cast<float>(w(body+8)));
     else fputs(",,",csv);
@@ -316,7 +320,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         const U previousWorldTime=w(worldTime);
         callG(GameRenderer_nativeRender,{jenv,clazz});
         pcInput::end();
-        if((stepHz?stepHz:fpsCap)==60 && w(worldTime)!=previousWorldTime)stabilizePhysics();
+        if(w(worldTime)!=previousWorldTime)stabilizePhysics();
         string capture=tag+"-"+to_string(frame)+".bmp";
         bool shot=shots.count(frame)||requestShot;requestShot=false;
         dx.finish(shot?capture.c_str():nullptr);

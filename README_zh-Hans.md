@@ -4,13 +4,13 @@
 
 # Gangstar: West Coast Hustle for PC
 
-**在 Windows 上用键盘和鼠标重温这款经典安卓游戏。**
+**在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![最新正式版](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版版本号](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-[English](README.md) | [Español](README.es-419.md) | **[简体中文](README.zh-CN.md)**
+[English](README.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | **[简体中文](README_zh-Hans.md)**
 
 </div>
 
@@ -50,9 +50,9 @@
 
 **源码版**默认支持游戏原有的七种语言，分别是英语、法语、德语、西班牙语、意大利语、日语和巴西葡萄牙语。
 
-**Release 版**额外提供**简体中文**和**繁体中文**，共支持九种语言。
+**Releases 中的 Windows 压缩包**还支持简体中文、繁体中文、韩语（한국어）、俄语（Русский）和土耳其语（Türkçe），共 12 种语言。更新后会保留之前的语言选择。
 
-在 **Options → General** 中选择语言，点击 **OK** 保存。
+在 **Options → General** 中选择语言，点击 **OK** 保存。从 English 向左依次是 Türkçe、Русский、한국어、繁體中文和简体中文。
 
 ## 💾 存档与设置
 
@@ -73,9 +73,10 @@
 | 移动或驾驶 | WASD 或方向键 |
 | 转动视角 / 瞄准 | 移动鼠标 / 按住鼠标右键 |
 | 攻击 | 鼠标左键或空格键 |
-| 切换武器 | 未开镜时滚动鼠标滚轮或按 Q |
+| 切换武器 | 未开镜时滚动鼠标滚轮 |
 | 调节瞄准镜倍率 | 鼠标滚轮 |
 | 上下车 | F |
+| 步行至商店标记后进入商店 | E |
 | 操作小地图或电台 | 按住 Alt 并点击或拖动鼠标 |
 | 打开地图 / 跳过 / 确认 | Tab / 退格键 / Enter |
 | 切换无边框全屏 / 保存 BMP 截图 | F11 / F12 |
@@ -124,8 +125,8 @@ sdk/
 
 - `-Python` 用于指定解释器。
 - `-HostOnly` 适用于完整构建后仅修改了 C++ 宿主程序的情况。修改转译器后需要重新完整构建。
-- `-RebuildChinese` 需要 `localization/strings` 和 `localization/strings-TW` 中的非公开翻译表，以及 `sdk/Fonts/SourceHanSans.ttc` 字体集。
-- `-Release` 需要三个 SDK 和简繁中文资源包。脚本会校验语言包，并在 `Release` 目录中生成一个 ZIP。
+- `-RebuildLanguages` 会读取 `localization/` 下的五套非公开翻译表（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`），以及 SDK 根目录 `Fonts/` 下的 `SourceHanSans.ttc` 和 `Rubik-VariableFont_wght.ttf`。`-RebuildChinese` 可单独重建简繁中文。
+- `-Release` 需要三个 SDK 和五套本地语言包。脚本会校验语言包，并在 `Release` 目录生成 12 语版 ZIP。
 
 如果 `../GangstarWCH-Android` 下已有 APK 和 `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` 数据目录，可沿用该目录结构。
 

@@ -1,5 +1,5 @@
 param([string]$Python, [switch]$HostOnly, [switch]$RebuildChinese,
-      [string]$SdkRoot=$env:WCH_SDK_ROOT, [switch]$Release)
+      [string]$SdkRoot=$env:WCH_SDK_ROOT, [switch]$Release, [switch]$RebuildLanguages)
 $ErrorActionPreference='Stop'
 $previousSdk=$env:WCH_SDK_ROOT
 $previousPath=$env:PYTHONPATH
@@ -21,9 +21,11 @@ try {
     }
     & $Python -B -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"
     if ($LASTEXITCODE -ne 0) { throw 'Python 3.10 or later is required. Use -Python to set the interpreter.' }
-    if ($RebuildChinese) {
-        & $Python -B tools\localize.py
-        if ($LASTEXITCODE -ne 0) { throw 'Chinese language pack generation failed' }
+    if ($RebuildChinese -or $RebuildLanguages) {
+        $languageArgs = @()
+        if (!$RebuildLanguages) { $languageArgs += '--chinese-only' }
+        & $Python -B tools\localize.py @languageArgs
+        if ($LASTEXITCODE -ne 0) { throw 'Language pack generation failed' }
     }
     if ($Release) {
         & $Python -B tools\localize.py --check
@@ -34,7 +36,8 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Install the dependencies from requirements.txt. See README.md.' }
         & $Python -B tools\lift.py
         if ($LASTEXITCODE -ne 0) { throw 'Static translation failed' }
-    } elseif (!(Test-Path build\image.delta) -or !(Test-Path build\game.obj)) {
+    } elseif (!(Test-Path build\image.delta) -or !(Test-Path build\game.obj) -or
+              !(Test-Path build\imports.h) -or !(Select-String -Quiet -SimpleMatch 'languageCapacity' build\imports.h)) {
         throw 'Run a full build first.'
     }
     & $Python -B tools\runtime_assets.py

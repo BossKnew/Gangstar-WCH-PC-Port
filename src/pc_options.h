@@ -4,11 +4,12 @@
 namespace pcOptions {
 namespace text {
 struct Label {
-    const char *en,*cn,*tw;
+    const char* en;
+    const char* localized[size(gameFiles::locales)];
     const char* get() const {
-        U manager=w(0x4a38d8+0x44);
-        U language=manager?w(manager+4):0;
-        return language==7?cn:language==8?tw:en;
+        const U lang=selectedLanguage();
+        return lang>=gameFiles::stockLanguages && lang<gameFiles::languageTotal
+            ?localized[lang-gameFiles::stockLanguages]:en;
     }
 };
 #include "pc_text.h"

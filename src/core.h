@@ -82,6 +82,10 @@ static char* str(U p){return p?(char*)(ram+p):nullptr;}
 static B* ptr(U p){return p?ram+p:nullptr;}
 static U offset(const void* p){return p?U((const B*)p-ram):0;}
 static U& w(U p){return *(U*)(ram+p);}
+static U selectedLanguage(){
+    const U manager=w(0x4a38d8+0x44); // Application::GetInstance()->StringManager
+    return manager?w(manager+4):0;
+}
 static CPU *current;
 static U guestpc(uintptr_t rip){
     auto delta=rip-(uintptr_t)armRun;
@@ -212,8 +216,8 @@ static void initMemory(){
     if(!ram || !VirtualAlloc(ram+0x1000,0x800000-0x1000,MEM_COMMIT,PAGE_READWRITE)
         || !VirtualAlloc(ram+0x7f000000,0x1000000,MEM_COMMIT,PAGE_READWRITE))fail("Guest address space unavailable");
     memcpy(ram+0x1000,armImage+0x1000,imageSize-0x1000);
-    w(languageCount)=gameFiles::hasChinesePacks?9:7;
-    if(!gameFiles::hasChinesePacks)w(languageTable+28)=0;
+    w(languageCount)=gameFiles::languageTotal;
+    w(languageTable+4*gameFiles::languageTotal)=0;
     jumpTable=(const B**)VirtualAlloc(nullptr,0x1000000,MEM_RESERVE|MEM_COMMIT,PAGE_READWRITE);
     if(!jumpTable)fail("Dispatch table allocation failed");
     fill_n(jumpTable,0x200000,armTrap);

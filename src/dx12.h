@@ -41,6 +41,7 @@ struct Arena {
     vector<U> ids;
 };
 struct Pipeline {
+    bool packedCity=false;
     U aux=0; // 0 color, 1 motion, 2 preserve motion, 3 HUD opacity
     U type=3,src=1,dst=0,mask=15,cull=1,front=1,depth=0,write=1;
     U stencil=0,readMask=255,writeMask=255,op0=0x1e00,op1=0x1e00,op2=0x1e00;
@@ -530,6 +531,14 @@ struct Renderer {
             {"NORMAL",0,DXGI_FORMAT_R32G32B32_FLOAT,0,16},
             {"TEXCOORD",0,DXGI_FORMAT_R32G32_FLOAT,0,28},
             {"TEXCOORD",1,DXGI_FORMAT_R32G32_FLOAT,0,36}};
+        if(p.packedCity){
+            // The city stream has a padded byte normal before its color.
+            // This layout is used only without lighting or a second texture.
+            layout[1].AlignedByteOffset=16;
+            layout[2].Format=DXGI_FORMAT_R8G8B8A8_SNORM;
+            layout[2].AlignedByteOffset=12;
+            layout[3].AlignedByteOffset=layout[4].AlignedByteOffset=20;
+        }
         d.InputLayout={layout,5};
         d.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE(p.type);
         d.SampleMask=~0u;d.NumRenderTargets=1;d.SampleDesc.Count=1;d.RTVFormats[0]=rgba;d.DSVFormat=depthFormat;

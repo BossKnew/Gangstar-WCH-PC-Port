@@ -4,13 +4,13 @@
 
 # Gangstar: West Coast Hustle for PC
 
-**Juega este clásico de Android en Windows con teclado y mouse.**
+**Juega este clásico en Windows con teclado y mouse.**
 
-[![Última versión](https://img.shields.io/badge/release-v1.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-[English](README.md) | **[Español](README.es-419.md)** | [简体中文](README.zh-CN.md)
+[English](README.md) | **[Español](README_es.md)** | [Français](README_fr.md) | [日本語](README_ja.md) | [简体中文](README_zh-Hans.md)
 
 </div>
 
@@ -50,9 +50,9 @@ Desde la carpeta del juego, ejecuta `.\GangstarWCH.exe --verify-files` para veri
 
 Al **compilar desde el código fuente** con las opciones predeterminadas, obtienes los siete idiomas originales del juego (inglés, francés, alemán, español, italiano, japonés y portugués de Brasil).
 
-La versión publicada en **Releases** también incluye **chino simplificado (简体中文)** y **chino tradicional (繁體中文)**, para un total de nueve idiomas.
+El **ZIP para Windows de la sección Releases** también incluye chino simplificado (简体中文), chino tradicional (繁體中文), coreano (한국어), ruso (Русский) y turco (Türkçe), para un total de 12 idiomas. Al actualizar, se conserva el idioma que elegiste.
 
-En **Options → General**, elige el idioma y haz clic en **OK**.
+En **Options → General**, elige el idioma y haz clic en **OK**. Si avanzas hacia la izquierda desde English, primero verás Türkçe, Русский, 한국어, 繁體中文 y 简体中文.
 
 ## 💾 Partidas guardadas y configuración
 
@@ -73,9 +73,10 @@ Las capturas y los registros (`run.log`, `run.csv`) se guardan en la carpeta del
 | Moverte o conducir | WASD o las flechas del teclado |
 | Mover la cámara / apuntar | Mueve el mouse / mantén presionado el botón derecho |
 | Atacar | Botón izquierdo del mouse o barra espaciadora |
-| Cambiar de arma | Rueda del mouse o Q cuando no estés usando la mira telescópica |
+| Cambiar de arma | Rueda del mouse cuando no estés usando la mira telescópica |
 | Ajustar el zoom de la mira | Rueda del mouse |
 | Subirte a un vehículo o bajarte | F |
+| Entrar a una tienda al acercarte a pie al marcador | E |
 | Usar el minimapa o la radio | Mantén presionada la tecla Alt y haz clic o arrastra el cursor |
 | Abrir el mapa / omitir / confirmar | Tab / Retroceso / Enter |
 | Alternar pantalla completa sin bordes / guardar una captura BMP | F11 / F12 |
@@ -124,8 +125,8 @@ sdk/
 
 - `-Python` permite elegir el intérprete.
 - Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
-- `-RebuildChinese` requiere los archivos de traducción privados en `localization/strings` y `localization/strings-TW` y la colección de fuentes `sdk/Fonts/SourceHanSans.ttc`.
-- `-Release` requiere los tres SDK y ambos paquetes de chino. Valida los paquetes y genera un solo ZIP en `Release`.
+- `-RebuildLanguages` usa las traducciones privadas de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
+- `-Release` requiere los tres SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
 
 También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.
 

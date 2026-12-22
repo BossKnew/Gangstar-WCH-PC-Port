@@ -3,13 +3,15 @@ from struct import pack, unpack_from
 import zlib
 
 from check_chinese_layout import rect
-from game_inputs import ROOT, read_menu
+from game_inputs import PACKS, ROOT, read_menu
 
 
 def labels():
     for line in (ROOT / 'localization/pc-settings.tsv').read_text('utf-8-sig').splitlines():
-        key, en, cn, tw = line.split('\t')
-        yield key, en, cn, tw
+        key, en, *translations = line.split('\t')
+        if len(translations) != len(PACKS) or not all(translations):
+            raise ValueError(f'Incomplete PC label: {key}')
+        yield key, en, translations
 
 
 def tag(kind, body=b''):
@@ -124,5 +126,6 @@ def build_menu(replacements=None):
 def write_labels(out):
     with (out / 'pc_text.h').open('w', encoding='utf-8') as header:
         print('// Generated from localization/pc-settings.tsv by tools/pc_menu.py', file=header)
-        for key, en, cn, tw in labels():
-            print(f'constexpr Label {key}{{"{en}","{cn}","{tw}"}};', file=header)
+        for key, en, translations in labels():
+            values = ','.join(f'"{v}"' for v in translations)
+            print(f'constexpr Label {key}{{"{en}",{{{values}}}}};', file=header)

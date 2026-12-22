@@ -147,6 +147,19 @@ static U nextTexture=0,nextBuffer=0,bound[2]{},active=0,client=0,vbo=0,ibo=0;
 static U env[2]={GL_MODULATE,GL_MODULATE};
 static bool textured[2]{},cap[65536]{};
 static Array pos,col,norm,uv[2];
+// Most of the city is already a single D3D-compatible interleaved stream.
+// Check all attributes per draw. The guest also reuses these addresses for
+// dynamic meshes, so upload the current bytes instead of caching by pointer.
+static constexpr U cityStride=28;
+static bool packedCityLayout(){
+    auto field=[](const Array& a,U offset,U size,U type){
+        return a.enabled && a.type==type && a.size==size && a.pitch()==cityStride &&
+               a.vbo==pos.vbo && a.address==pos.address+offset;
+    };
+    return !cap[GL_LIGHTING] && !textured[1] && !uv[1].enabled &&
+        field(pos,0,3,GL_FLOAT) && field(norm,12,3,GL_BYTE) &&
+        field(col,16,4,GL_UNSIGNED_BYTE) && field(uv[0],20,2,GL_FLOAT);
+}
 static U mat=GL_MODELVIEW,rgbaColor=0xffffffff,alphaFunc=GL_ALWAYS,fogMode=GL_EXP,ref=0;
 static vector<Matrix> matrixStacks[4];
 static Matrix& matrix(){
@@ -204,19 +217,31 @@ static void draw(U mode,U first,U count,U indexType,U indices){
         }else idx=ptr(indices);
         if(!idx || (indexType!=GL_UNSIGNED_BYTE && indexType!=GL_UNSIGNED_SHORT))fail("Index format %x",indexType);
     }
-    auto at=[&](U j)->U{return idx?(indexType==GL_UNSIGNED_SHORT?((uint16_t*)idx)[j]:idx[j]):first+j;};
     U lo=~0u,hi=0;Q ia,va,ca;
-    auto* ii=(U*)dx.upload(n*4,4,&ia);
-    for(U j=0;j<n;j++){
-        U k=fan?(j%3?j/3+j%3:0):(loop && j==count?0:j);
-        U i=at(k);lo=min(i,lo);hi=max(i,hi);ii[j]=i;
+    const bool shortIndices=indexType==GL_UNSIGNED_SHORT && !fan && !loop;
+    if(shortIndices){
+        const auto* src=reinterpret_cast<const uint16_t*>(idx);
+        auto [minIndex,maxIndex]=minmax_element(src,src+n);
+        lo=*minIndex;hi=*maxIndex;
+        memcpy(dx.upload(n*2,4,&ia),src,n*2);
+    }else{
+        auto at=[&](U j)->U{return idx?(indexType==GL_UNSIGNED_SHORT?((uint16_t*)idx)[j]:idx[j]):first+j;};
+        auto* ii=(U*)dx.upload(n*4,4,&ia);
+        for(U j=0;j<n;j++){
+            U k=fan?(j%3?j/3+j%3:0):(loop && j==count?0:j);
+            U i=at(k);lo=min(i,lo);hi=max(i,hi);ii[j]=i;
+        }
     }
     U num=hi-lo+1;
     auto* vp=pos.data(hi);auto* cp=col.data(hi);auto* np=norm.data(hi);
     auto* uvp=uv[0].data(hi);auto* uvq=uv[1].data(hi);
     if(!vp)fail("Null vertex array");
-    auto* vertices=(Vertex*)dx.upload(num*sizeof(Vertex),16,&va);
-    for(U i=lo;i<=hi;i++){
+    p.packedCity=packedCityLayout();
+    const U stride=p.packedCity?cityStride:sizeof(Vertex);
+    auto* stream=dx.upload(num*stride,16,&va);
+    if(p.packedCity){
+        memcpy(stream,vp+lo*stride,num*stride);
+    }else for(U i=lo;i<=hi;i++){
         Vertex v{};v.color=rgbaColor;
         pos.read(v.xyz,vp,i,3);
         if(cp){
@@ -229,7 +254,7 @@ static void draw(U mode,U first,U count,U indexType,U indices){
         if(np)norm.read(v.norm,np,i,3,true);else memcpy(v.norm,normal.data(),12);
         if(uvp)uv[0].read(v.uv,uvp,i,2);
         if(uvq)uv[1].read(v.uv1,uvq,i,2);
-        vertices[i-lo]=v;
+        reinterpret_cast<Vertex*>(stream)[i-lo]=v;
     }
     auto cmd=dx.list.Get();
     // Only perspective geometry. Orthographic overlays can precede the HUD hook.
@@ -306,8 +331,8 @@ static void draw(U mode,U first,U count,U indexType,U indices){
     cmd->RSSetViewports(1,&screen);cmd->RSSetScissorRects(1,&rect);
     cmd->SetPipelineState(dx.pipeline(p));cmd->OMSetStencilRef(ref);
     cmd->SetGraphicsRootConstantBufferView(0,ca);
-    D3D12_VERTEX_BUFFER_VIEW vb{va,U(num*sizeof(Vertex)),sizeof(Vertex)};
-    D3D12_INDEX_BUFFER_VIEW ib{ia,n*4,DXGI_FORMAT_R32_UINT};
+    D3D12_VERTEX_BUFFER_VIEW vb{va,num*stride,stride};
+    D3D12_INDEX_BUFFER_VIEW ib{ia,n*(shortIndices?2u:4u),shortIndices?DXGI_FORMAT_R16_UINT:DXGI_FORMAT_R32_UINT};
     cmd->IASetPrimitiveTopology(topology);cmd->IASetVertexBuffers(0,1,&vb);cmd->IASetIndexBuffer(&ib);
     cmd->DrawIndexedInstanced(n,1,0,-int(lo),0);
     ++draws;

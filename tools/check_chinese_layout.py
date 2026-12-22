@@ -1,4 +1,4 @@
-"""Compare rendered advances with the PC port's 3.1.2 SWF edit-text fields."""
+"""Fit locale text to the original 3.1.2 SWF and the PC settings fields."""
 from functools import lru_cache
 import re
 from struct import unpack_from
@@ -56,6 +56,14 @@ def targets(sheet, i, key):
     # Pair each class of text with the relevant SWF field, or a tighter
     # representative field where the game reuses a label across screens.
     # Limit manual lines and leave space for gutters and glyph rounding.
+    if sheet=='pc-settings':
+        if i in ('general','display','graphics','advanced'):
+            return 210,1
+        if i in ('performance','balanced','qualityMode','on','off','original'):
+            return 351,1
+        return 350,1
+    if sheet=='selector':
+        return 351,1
     if sheet.startswith('ch'):
         if any(k in key for k in ('INTRO','ENDING','MIDDLE','RETRY')):
             return 245, 3
@@ -79,7 +87,7 @@ def targets(sheet, i, key):
         if 47<=i<=61:
             return 249, 1
         if 63<=i<=77:
-            return 395, 1
+            return 395, 2
         if 78<=i<=107 and i!=102:
             return 236,1
         if i in (43,102):
@@ -93,9 +101,9 @@ def targets(sheet, i, key):
         if 151<=i<=208:
             return 337, 1
         if 146<=i<=150:
-            return 241,1
+            return 241,2
         if 209<=i<=214:
-            return 505,1
+            return 505,2
         if 247<=i<=261:
             return 429, 1
         if i in (262,263,264):
@@ -117,7 +125,9 @@ def targets(sheet, i, key):
             return 388, 1
         if 2<=i<=8 or i==17 or i==129:
             return None  # unchanged language self-names, brand and number sample
-        if i in (40,41,42,43,44,45,46):
+        if i==42:
+            return 244,1  # txtCutsceneSkipButton has its own right-aligned field
+        if i in (40,41,43,44,45,46):
             return 48,1
         if i in (55,56,57,83):
             return 467,1
@@ -129,28 +139,81 @@ def targets(sheet, i, key):
     return None
 
 
-def verify_layout(data, font, texts):
+
+def visible(line):
+    return re.sub(r'\\[01n]', '', line)
+
+
+def wrap_words(line, width, measure):
+    """Minimize the line count, then prefer balanced phrases at natural breaks."""
+    if measure(line) <= width:
+        return line
+    words = line.split(' ')
+    # One back pointer per word. Preserve the markup and all original spaces.
+    cost = [(float('inf'), 0., 0)] * len(words) + [(0, 0., 0)]
+    for start in reversed(range(len(words))):
+        used = 0.
+        for j in range(start, len(words)):
+            used += measure(words[j]) + (measure(' ') if j > start else 0.)
+            if used > width:
+                break
+            count, penalty, _ = cost[j+1]
+            if j+1 < len(words):
+                last = visible(words[j])
+                first = visible(words[j+1])
+                if first.startswith((',', '.', '!', '?', ':', ';', '»', ')')):
+                    continue
+                if last.lower() in ('в','у','к','с','и','а','от','о','на','по','за','из','не','для',
+                                    'со','об','без','под','над','но','—','bir','ve','ya','bu'):
+                    penalty += 25
+                if last.endswith(('.', '!', '?', '…')) and last not in ('L.C.', 'Dr.', 'Mr.'):
+                    penalty -= width**2 * 0.09
+                elif last.endswith((',', ':', ';')):
+                    penalty -= width**2 * 0.03
+            cost[start] = min(cost[start], (count + 1, penalty + (width - used)**2, j+1))
+    if cost[0][0] == float('inf'):
+        return line  # let the caller report the exact field and excess
+    rows = []
+    start = 0
+    while start < len(words):
+        end = cost[start][2]
+        rows.append(' '.join(words[start:end]))
+        start = end
+    return '\n'.join(rows)
+
+
+def verify_layout(data, font, texts, pc_labels=None, selector=(), reflow=False):
     boxes=fields(data)
     keys={int(value,16):key for key,value in re.findall(
         r'\s+(\w+)\s*=\s*(0x[0-9a-fA-F]+)\s+#groupid',
         (data/'Common_text.pycst').read_text('utf-8'))}
     cmap=font.getBestCmap()
     em=font['head'].unitsPerEm
+    @lru_cache(None)
+    def measure(line):
+        return sum(font['hmtx'][cmap[ord(c)]][0] for c in visible(line))/em
+
     count=0
     issues=[]
-    for sheet,strings in texts.items():
-        for i,line in enumerate(strings):
-            key=keys.get((SHEETS.index(sheet)<<12)+i,'')
+    for sheet,strings in {**texts, 'pc-settings': pc_labels or {}, 'selector': selector}.items():
+        for i,line in (strings.items() if isinstance(strings,dict) else enumerate(strings)):
+            key=keys.get((SHEETS.index(sheet)<<12)+i,'') if sheet in SHEETS else ''
             bounds=targets(sheet,i,key)
-            visible=re.sub(r'\\[01n]', '', line)
-            if re.search(r'\n[，。？！：；、）》」』”]|[（《「『“]\n|(?:阿|小)\s*\n\s*[PTJ]', visible):
+            if re.search(r'\n[，。？！：；、）》」』”]|[（《「『“]\n|(?:阿|小)\s*\n\s*[PTJ]', visible(line)):
                 issues.append(f'{sheet}:{i} awkward line break {line!r}')
-            if not bounds or not visible.strip():
+            if not bounds or not visible(line).strip():
                 continue
             box,limit=bounds
             width,height=boxes[box]
-            rows=visible.split('\n')
-            longest=max(sum(font['hmtx'][cmap[ord(c)]][0] for c in row)/em for row in rows)
+            if reflow and limit>1:
+                # Respect translator-supplied breaks first. Only rebalance
+                # paragraphs when they would overflow the available rows.
+                wrapped='\n'.join(wrap_words(row,width-.35,measure) for row in line.split('\n'))
+                if wrapped.count('\n')>=limit and r'\n' not in line:
+                    wrapped=wrap_words(line.replace('\n',' '),width-.35,measure)
+                strings[i]=line=wrapped
+            rows=line.split('\n')
+            longest=max(map(measure,rows))
             if longest > width-.35 or len(rows)>min(limit,height):
                 issues.append(f'{sheet}:{i} field {box} {longest:.2f} x {len(rows)} '
                               f'limit {width-.35:.2f} x {limit} {line!r}')

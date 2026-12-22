@@ -2,8 +2,11 @@
 import hashlib
 from pathlib import Path
 import zipfile
+from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
+# PC build number. The Android data and APK still target version 3.1.2.
+PC_VERSION = '1.1.0'
 ANDROID = ROOT / 'GameFiles'
 if not ANDROID.is_dir():
     ANDROID = ROOT.parent / 'GangstarWCH-Android'
@@ -45,16 +48,36 @@ def read_menu():
     return raw
 
 
-def chinese_packs_present():
-    """Enable the extra language slots only for a complete local pair."""
+class LanguagePack(NamedTuple):
+    region: str
+    extension: str
+    label: str
+    directory: str
+
+
+# Persisted indices and pc-settings.tsv columns are append-only. The first
+# seven slots are supplied by the game, followed by the original Chinese pair.
+STOCK = 7
+PACKS = (
+    LanguagePack('zh-CN', 'chinese', '简体中文', 'strings'),
+    LanguagePack('zh-TW', 'taiwan', '繁體中文', 'strings-TW'),
+    LanguagePack('ko-KR', 'korean', '한국어', 'strings-KO'),
+    LanguagePack('ru-RU', 'russian', 'Русский', 'strings-RU'),
+    LanguagePack('tr-TR', 'turkish', 'Türkçe', 'strings-TR'),
+)
+
+
+def active_packs():
+    """Allow a stock build, the legacy Chinese pair, or the complete set."""
     base = ROOT / 'localization'
-    packs = (('zh-CN', 'chinese'), ('zh-TW', 'taiwan'))
-    if not any((base / region).exists() for region, _ in packs):
-        return False
+    present = [p for p in PACKS if (base / p.region).exists()]
+    if not present:
+        return ()
+    packs = PACKS[:2] if present == list(PACKS[:2]) else PACKS
     sheets = list(DATA.glob('*.english*'))
     if sum(p.suffix == '.english' for p in sheets) != 11:
         raise SystemExit(f'Expected 11 original English sheets in {DATA}.')
-    for region, extension in packs:
+    for region, extension, _, _ in packs:
         names = [p.name.replace('.english', '.' + extension) for p in sheets]
         names.append('font01.ttf')
         if region == 'zh-CN':
@@ -63,5 +86,5 @@ def chinese_packs_present():
             path = base / region / name
             if not path.is_file():
                 raise SystemExit(f'Incomplete local language packs. Missing {path}. '
-                                 'Rebuild both packs or move both zh-* directories out of localization.')
-    return True
+                                 'Rebuild with -RebuildLanguages or remove the incomplete set.')
+    return packs

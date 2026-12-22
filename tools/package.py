@@ -6,7 +6,7 @@ from pathlib import Path
 import shutil
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from game_inputs import ROOT, apk_path, chinese_packs_present
+from game_inputs import PACKS, PC_VERSION, ROOT, active_packs, apk_path
 
 SL = 'Streamline-SDK-v2.14.16'
 AMD = 'FidelityFX-SDK-2.4.0'
@@ -31,12 +31,14 @@ NOTICES = {
 }
 
 
-def files(sdk, localized):
+def files(sdk, packs):
     yield 'GangstarWCH.exe', ROOT / 'build/GangstarWCH.exe'
     yield 'LICENSE', ROOT / 'LICENSE'
     yield 'licenses/SMAA.txt', ROOT / 'third_party/smaa/LICENSE.txt'
-    if localized:
+    if packs:
         yield 'licenses/SourceHanSans-OFL.txt', ROOT / 'third_party/SourceHanSans-OFL.txt'
+    if any(p.extension == 'russian' for p in packs):
+        yield 'licenses/Rubik-OFL.txt', ROOT / 'third_party/Rubik-OFL.txt'
     if sdk:
         for folder, names in RUNTIMES.items():
             for name in names:
@@ -47,10 +49,10 @@ def files(sdk, localized):
 
 def deploy(release):
     sdk = os.environ.get('WCH_SDK_ROOT')
-    localized = chinese_packs_present()
-    if release and (not sdk or not localized):
-        raise SystemExit('A full release requires all three graphics SDKs and both local language packs.')
-    manifest = dict(files(sdk, localized))
+    packs = active_packs()
+    if release and (not sdk or packs != PACKS):
+        raise SystemExit('A full release requires all three graphics SDKs and all local language packs.')
+    manifest = dict(files(sdk, packs))
     for name, path in manifest.items():
         if not path.is_file() or not path.stat().st_size:
             raise SystemExit(f'Missing release dependency: {path}')
@@ -69,10 +71,11 @@ def deploy(release):
         return
     out = ROOT / 'Release'
     out.mkdir(exist_ok=True)
-    archive = out / 'GangstarWCH-PC-1.0.0-x64.zip'
+    archive = out / f'GangstarWCH-PC-{PC_VERSION}-Windows-x64.zip'
     staging = archive.with_suffix('.zip.tmp')
     digest = hashlib.sha256(apk_path().read_bytes()).hexdigest()
-    guide = (ROOT / 'docs/player-guide.txt').read_text('utf-8').replace('{APK_SHA256}', digest)
+    guide = (ROOT / 'docs/player-guide.txt').read_text('utf-8')
+    guide = guide.replace('{PC_VERSION}', PC_VERSION).replace('{APK_SHA256}', digest)
     # No recursive packaging. Exclude installs, user settings, caches, game
     # inputs, generated menus and any unrelated local or debug DLLs.
     with ZipFile(staging, 'w', ZIP_DEFLATED, compresslevel=6) as bundle:

@@ -25,7 +25,7 @@ jobs:
           # Shields uses doubled dashes and underscores for literal characters.
           tag=${tag//-/--}
           tag=${tag//_/__}
-          readmes=(README.md README.es-419.md README.zh-CN.md)
+          readmes=(README.md README_es.md README_fr.md README_ja.md README_zh-Hans.md)
           for file in "${readmes[@]}"; do
             sed -Ei "s|(https://img\.shields\.io/badge/release-)[^?]+(-4de7ca\?)|\1${tag}\2|" "$file"
             grep -Fq "shields.io/badge/release-$tag-4de7ca?" "$file"
