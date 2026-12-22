@@ -69,7 +69,7 @@ def deploy(release):
         return
     out = ROOT / 'Release'
     out.mkdir(exist_ok=True)
-    archive = out / 'GangstarWCH-3.1.2-Windows-x64.zip'
+    archive = out / 'GangstarWCH-PC-1.0.0-x64.zip'
     staging = archive.with_suffix('.zip.tmp')
     digest = hashlib.sha256(apk_path().read_bytes()).hexdigest()
     guide = (ROOT / 'docs/player-guide.txt').read_text('utf-8').replace('{APK_SHA256}', digest)

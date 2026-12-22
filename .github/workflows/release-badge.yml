@@ -1,0 +1,38 @@
+name: Update release badges
+
+on:
+  release:
+    types: [published, released, edited, unpublished, deleted]
+  workflow_dispatch:
+
+concurrency: release-badge
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Sync all READMEs with the latest stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          tag=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq '.tag_name | @uri')
+          # Shields uses doubled dashes and underscores for literal characters.
+          tag=${tag//-/--}
+          tag=${tag//_/__}
+          readmes=(README.md README.es-419.md README.zh-CN.md)
+          for file in "${readmes[@]}"; do
+            sed -Ei "s|(https://img\.shields\.io/badge/release-)[^?]+(-4de7ca\?)|\1${tag}\2|" "$file"
+            grep -Fq "shields.io/badge/release-$tag-4de7ca?" "$file"
+          done
+          git add -- "${readmes[@]}"
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update release badges"
+          git push origin HEAD

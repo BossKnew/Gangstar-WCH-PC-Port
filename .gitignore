@@ -14,6 +14,12 @@
 !/Build.ps1
 !/compile.cmd
 
+!/.github/
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/release-badge.yml
+
 !/src/
 /src/*
 !/src/*.h
