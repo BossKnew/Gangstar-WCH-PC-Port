@@ -9,7 +9,10 @@ static Reader open(bool video){
     if(FAILED(MFCreateAttributes(&attrs,2)))return {};
     if(video)attrs->SetUINT32(MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,TRUE);
     auto source=assets/"intro.mp4";
-    HRESULT hr=MFCreateSourceReaderFromURL(source.c_str(),attrs.Get(),&reader);
+    // The URL resolver misinterprets extended Windows paths used by deep packs.
+    ComPtr<IMFByteStream> file;
+    HRESULT hr=MFCreateFile(MF_ACCESSMODE_READ,MF_OPENMODE_FAIL_IF_NOT_EXIST,MF_FILEFLAGS_NONE,source.c_str(),&file);
+    if(SUCCEEDED(hr))hr=MFCreateSourceReaderFromByteStream(file.Get(),attrs.Get(),&reader);
     if(FAILED(hr)){report("Intro source error %08x",hr);return {};}
     DWORD stream=video?MF_SOURCE_READER_FIRST_VIDEO_STREAM:MF_SOURCE_READER_FIRST_AUDIO_STREAM;
     reader->SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS,FALSE);

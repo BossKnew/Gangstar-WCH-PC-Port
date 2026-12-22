@@ -3,7 +3,7 @@ from struct import pack, unpack_from
 import zlib
 
 from check_chinese_layout import rect
-from game_inputs import PACKS, ROOT, read_menu
+from game_inputs import PACKS, ROOT, data_pack
 
 
 def labels():
@@ -92,7 +92,7 @@ def general(sprite, filters):
 
 
 def build_menu(replacements=None):
-    raw = read_menu()
+    raw = data_pack().menu
     assert raw[:3] == b'CWS'
     stream = zlib.decompress(raw[8:])
     start = rect(stream, 0)[1] + 4

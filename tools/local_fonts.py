@@ -10,7 +10,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-from game_inputs import DATA
+from game_inputs import data_pack
 
 
 @lru_cache
@@ -52,7 +52,7 @@ def save(font):
 
 def add_selector_and_chinese(base, wanted, face):
     # Retain the original metrics and Japanese glyphs for the stock locales.
-    font = TTFont(DATA / base, recalcTimestamp=False)
+    font = TTFont(data_pack().path / base, recalcTimestamp=False)
     src = face.getGlyphSet()
     cmap = face.getBestCmap()
     original = font.getBestCmap()

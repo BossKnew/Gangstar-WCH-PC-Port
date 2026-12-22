@@ -4,8 +4,8 @@ from struct import pack, unpack_from
 import zipfile
 import zlib
 
-from game_inputs import (DATA, LIBRARY, MENU, PACKS, PC_VERSION, ROOT, STOCK,
-                         active_packs, apk_member, apk_path, read_menu)
+from game_inputs import (LIBRARY, MENU, PACKS, PC_VERSION, REQUIRED_DATA, ROOT, STOCK,
+                         active_packs, apk_member, apk_path, data_pack)
 from pc_menu import build_menu, write_labels
 
 LITERAL = 0xffffffff
@@ -89,7 +89,7 @@ def image_delta(so, elf, image):
 
 
 def menu_delta():
-    original = zlib.decompress(read_menu()[8:])
+    original = zlib.decompress(data_pack().menu[8:])
     edits = []
     menu = build_menu(edits)
     # FWS is the uncompressed equivalent of CWS. Only the edited widgets
@@ -125,13 +125,14 @@ def text_delta(source, target):
 
 
 def localized_files(packs):
+    data = data_pack().path
     for region, extension, _, _ in packs:
         folder = ROOT / 'localization' / region
         names = ['font01.ttf'] + (['font02.ttf'] if region == 'zh-CN' else [])
-        names += sorted(p.name for p in DATA.glob('*.english*') if p.suffix in ('.english', '.glyph'))
+        names += sorted(p.name for p in data.glob('*.english*') if p.suffix in ('.english', '.glyph'))
         for name in names:
             local = name.replace('.english', '.' + extension)
-            source = (DATA / name).read_bytes()
+            source = (data / name).read_bytes()
             target = (folder / local).read_bytes()
             if name.endswith('.english'):
                 patch = text_delta(source, target)
@@ -193,7 +194,7 @@ def main():
         start = pos + 30 + sum(unpack_from('<HH', raw, pos+26))
         if entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
             raise SystemExit('Unsupported APK compression')
-    data = read_menu()
+    data = data_pack().menu
     packs = active_packs()
     with (out/'runtime_plan.h').open('w', encoding='ascii') as h, (out/'runtime.bin').open('wb') as blob:
         print(f'constexpr char pcVersion[]="{PC_VERSION}";', file=h)
@@ -206,6 +207,7 @@ def main():
         print(f'constexpr unsigned apkSize={len(raw)}, libOffset={start}, packedSize={entry.compress_size}, '
               f'libSize={entry.file_size}, compression={entry.compress_type};', file=h)
         print(f'constexpr unsigned menuSize={len(data)}, streamSize={len(zlib.decompress(data[8:]))};', file=h)
+        print('constexpr const char* requiredData[]={' + ','.join(f'"{name}"' for name in REQUIRED_DATA) + '};', file=h)
         for key, content in (('apkHash', raw), ('menuHash', data)):
             print(f'constexpr unsigned char {key}[]={{' + ','.join(map(str, sha256(content).digest())) + '};', file=h)
         print('constexpr Plan plans[]={', file=h)

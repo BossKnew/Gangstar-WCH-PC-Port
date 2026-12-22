@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版版本号](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版版本号](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -34,7 +34,7 @@
 
 1. 从 [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) 下载 Windows x64 版 ZIP，完整解压到可写目录。保留 `GangstarWCH.exe` 同目录下的 DLL。
 2. 将未经修改的 APK 放入 `GameFiles`。文件名不限，目录内只放一个 APK。
-3. 将配套数据包解压到 `GameFiles\Data`。打开该目录应能直接看到 `newmenu_mahesh123.swf` 和 `intro.mp4`。
+3. 将配套数据包解压到 `GameFiles\Data` 或其任意层级的子目录。游戏会自动查找数据文件，可以保留 `GameFiles\Data\gameloft\games\gangstar` 或 `GameFiles\Data\Gangstar-OBB` 等原有目录结构。
 4. 双击 `GangstarWCH.exe` 启动游戏。每次启动都要读取 APK 和解压后的数据，请勿移动这些文件。
 
 <details>

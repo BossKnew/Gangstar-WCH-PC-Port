@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v1.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -34,7 +34,7 @@
 
 1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta donde tengas permiso de escritura. Deja los archivos DLL junto a `GangstarWCH.exe`.
 2. Coloca un solo APK sin modificar en `GameFiles`. El nombre del archivo no importa.
-3. Descomprime el paquete de datos de esa versión en `GameFiles\Data`. Los archivos `newmenu_mahesh123.swf` e `intro.mp4` deben quedar directamente en esa carpeta.
+3. Descomprime el paquete de datos de esa versión en `GameFiles\Data` o en cualquier subcarpeta. El juego encuentra los archivos automáticamente, así que puedes conservar la estructura original, por ejemplo `GameFiles\Data\gameloft\games\gangstar`.
 4. Ejecuta `GangstarWCH.exe`. Conserva el APK y los datos en sus carpetas para los próximos inicios.
 
 <details>

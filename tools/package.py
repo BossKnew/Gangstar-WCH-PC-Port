@@ -82,9 +82,9 @@ def deploy(release):
         for name, path in manifest.items():
             bundle.write(path, name)
         bundle.writestr('README.txt', guide.encode('utf-8-sig'))
-        bundle.writestr('GameFiles/Put-APK-here.txt', 'Put your single unmodified 3.1.2 APK here.\r\n')
-        bundle.writestr('GameFiles/Data/Put-extracted-data-here.txt',
-                        'Put the unpacked data files here, including newmenu_mahesh123.swf and intro.mp4.\r\n')
+        bundle.writestr('GameFiles/Put-APK-here', 'Put your single unmodified 3.1.2 APK here.\r\n')
+        bundle.writestr('GameFiles/Data/Put-extracted-data-here',
+                        'Place the extracted 3.1.2 data pack here or in any subfolder.\r\n')
     with ZipFile(staging) as bundle:
         if bundle.testzip() is not None:
             raise SystemExit('ZIP integrity check failed')

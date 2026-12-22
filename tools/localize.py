@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 from check_chinese_layout import verify_layout, visible
 from local_fonts import add_selector_and_chinese, build_ui_font, han
 from pc_menu import labels
-from game_inputs import PACKS, ROOT as root, DATA as data
+from game_inputs import PACKS, ROOT as root, data_pack
 
 font_dir = Path(os.environ.get('WCH_SDK_ROOT') or root / 'sdk') / 'Fonts'
 chinese_faces = {'zh-CN': (27, 'SC'), 'zh-TW': (28, 'TC')}
@@ -106,6 +106,7 @@ def read_translation(language):
     texts = {}
     chars = set()
     count = 0
+    data = data_pack().path
     sheets = sorted(data.glob('*.english'))
     if len(sheets) != 11:
         raise ValueError(f'Expected 11 source sheets at {data}')
@@ -134,7 +135,7 @@ def compile_text(texts, ext):
     files = {}
     for sheet, lines in texts.items():
         glyphs = defaultdict(Counter)
-        styles = read_sheet(data / (sheet + '.type'))
+        styles = read_sheet(data_pack().path / (sheet + '.type'))
         for line, style in zip(lines, styles, strict=True):
             if style.strip():
                 glyphs[style].update(visible(line).replace('\n', ''))
@@ -175,7 +176,7 @@ def prepare_pack(args, language, selector):
         if missing:
             raise ValueError(f'{region}/{name} missing: {missing}')
         if name == 'font01.ttf':
-            verify_layout(data, font, texts, settings, selector, reflow=region not in chinese_faces)
+            verify_layout(data_pack().path, font, texts, settings, selector, reflow=region not in chinese_faces)
         files[name] = payload
     files.update(compile_text(texts, language.extension))
     if args.check:
@@ -194,7 +195,7 @@ def main():
     args = parser.parse_args()
     packs = PACKS[:2] if args.chinese_only else PACKS
     # A language's autonym must render before the player confirms the switch.
-    selector = read_sheet(data / 'menu.english')[2:9] + [p.label for p in PACKS]
+    selector = read_sheet(data_pack().path / 'menu.english')[2:9] + [p.label for p in PACKS]
     if args.chinese_only and args.check and not (root / 'localization' / 'ko-KR').exists():
         selector = selector[:9]
     pending = [prepare_pack(args, language, selector) for language in packs]

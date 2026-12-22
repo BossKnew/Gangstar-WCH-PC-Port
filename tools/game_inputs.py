@@ -1,22 +1,24 @@
 """Locate the user's 3.1.2 inputs without extracting a copy into the project."""
+from collections import deque
+from functools import cache
 import hashlib
+import os
 from pathlib import Path
+import stat
 import zipfile
 from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 # PC build number. The Android data and APK still target version 3.1.2.
-PC_VERSION = '1.1.0'
+PC_VERSION = '1.1.1'
 ANDROID = ROOT / 'GameFiles'
 if not ANDROID.is_dir():
     ANDROID = ROOT.parent / 'GangstarWCH-Android'
-DATA = ANDROID / 'Data'
-if not (DATA / 'newmenu_mahesh123.swf').is_file():
-    DATA = ANDROID / 'Gangstar-West-Coast-Hustle-HD-3.1.2-OBB'
 LIBRARY = 'lib/armeabi/libsanangeles.so'
 LIBRARY_SHA256 = 'fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2'
 MENU = 'newmenu_mahesh123.swf'
 MENU_SHA256 = 'da8e015f008575d962482d02c49caa27bfb11b8d00a61ea917e8b8752f3cc604'
+REQUIRED_DATA = ('font01.ttf', 'font02.ttf', 'menu.english', 'global.english', 'intro.mp4')
 
 
 def apk_path():
@@ -38,14 +40,78 @@ def apk_member(name):
     return data
 
 
-def read_menu():
-    for name in (MENU, 'font01.ttf', 'font02.ttf', 'menu.english', 'global.english'):
-        if not (DATA / name).is_file():
-            raise SystemExit(f'Missing {name}. Put the extracted 3.1.2 data files directly in {DATA}.')
-    raw = (DATA / MENU).read_bytes()
-    if hashlib.sha256(raw).hexdigest() != MENU_SHA256:
+def _subfolders(parent):
+    children = []
+    try:
+        with os.scandir(parent) as entries:
+            for entry in entries:
+                try:
+                    if not entry.is_dir(follow_symlinks=False):
+                        continue
+                    # Junctions can point to an ancestor even with follow_symlinks=False.
+                    if os.name == 'nt':
+                        attrs = entry.stat(follow_symlinks=False).st_file_attributes
+                        if attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                            continue
+                    children.append(Path(entry.path))
+                except OSError:
+                    continue
+    except OSError:
+        pass
+    return sorted(children, key=lambda path: path.name)
+
+
+def _data_folders(folder):
+    # Match the host's breadth-first search, including on Windows with MAX_PATH enabled.
+    if os.name == 'nt' and not str(folder).startswith('\\\\?\\'):
+        name = str(folder.absolute())
+        folder = Path('\\\\?\\UNC\\' + name[2:] if name.startswith('\\\\') else '\\\\?\\' + name)
+    pending = deque([folder / 'Data'])
+    while pending:
+        path = pending.popleft()
+        yield path
+        pending.extend(_subfolders(path))
+    # Preserve the old single-folder layout beside the APK.
+    yield from (path for path in _subfolders(folder) if path.name.lower() != 'data')
+
+
+class DataPack(NamedTuple):
+    path: Path
+    menu: bytes
+
+
+def find_data(folder):
+    """Select one matching pack without mixing files from different directories."""
+    missing = None
+    wrong_version = False
+    for directory in _data_folders(folder):
+        try:
+            menu = directory / MENU
+            if not menu.is_file():
+                continue
+            absent = next((name for name in REQUIRED_DATA if not (directory / name).is_file()), None)
+            if absent:
+                missing = missing or absent
+                continue
+            # Limit malformed candidates just as the host's file reader does.
+            if menu.stat().st_size > 64 * 1024 * 1024:
+                wrong_version = True
+                continue
+            raw = menu.read_bytes()
+            if hashlib.sha256(raw).hexdigest() == MENU_SHA256:
+                return DataPack(directory, raw)
+            wrong_version = True
+        except OSError:
+            continue
+    if wrong_version:
         raise SystemExit(f'Unsupported {MENU}. Use the original 3.1.2 data pack.')
-    return raw
+    raise SystemExit(f'Missing {missing or MENU}. Extract the complete 3.1.2 data pack into '
+                     f'{folder / "Data"} or any subfolder.')
+
+
+@cache
+def data_pack():
+    return find_data(ANDROID)
 
 
 class LanguagePack(NamedTuple):
@@ -74,9 +140,10 @@ def active_packs():
     if not present:
         return ()
     packs = PACKS[:2] if present == list(PACKS[:2]) else PACKS
-    sheets = list(DATA.glob('*.english*'))
+    data = data_pack().path
+    sheets = list(data.glob('*.english*'))
     if sum(p.suffix == '.english' for p in sheets) != 11:
-        raise SystemExit(f'Expected 11 original English sheets in {DATA}.')
+        raise SystemExit(f'Expected 11 original English sheets in {data}.')
     for region, extension, _, _ in packs:
         names = [p.name.replace('.english', '.' + extension) for p in sheets]
         names.append('font01.ttf')

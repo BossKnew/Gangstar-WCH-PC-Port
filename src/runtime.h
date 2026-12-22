@@ -1,5 +1,6 @@
 #pragma once
 #include <bcrypt.h>
+#include <deque>
 #include <span>
 #pragma comment(lib,"bcrypt.lib")
 #define STBI_ONLY_ZLIB
@@ -66,6 +67,63 @@ static vector<B> apply(Bytes recipe,Bytes source,const char* name){
     if(pos!=result.size() || !matches(result,recipe.data()+40))fail("Failed to reconstruct %s",name);
     return result;
 }
+// Search with an extended absolute path so nested packs can exceed MAX_PATH.
+static fs::path dataPath(const fs::path& path){
+    const auto& name=path.native();
+    if(name.starts_with(L"\\\\?\\"))return path;
+    if(name.starts_with(L"\\\\"))return L"\\\\?\\UNC\\"+name.substr(2);
+    return L"\\\\?\\"+name;
+}
+static vector<fs::path> subfolders(const fs::path& parent){
+    vector<fs::path> result;
+    error_code ec;
+    for(fs::directory_iterator it(parent,fs::directory_options::skip_permission_denied,ec),end;
+        it!=end;it.increment(ec)){
+        if(!it->is_directory(ec))continue;
+        const auto& path=it->path();
+        // Don't follow junctions or symbolic links back into the search tree.
+        if(!(GetFileAttributesW(path.c_str())&FILE_ATTRIBUTE_REPARSE_POINT))result.push_back(path);
+    }
+    sort(result.begin(),result.end());
+    return result;
+}
+static vector<B> findData(const fs::path& folder){
+    const char* missing=nullptr;
+    bool wrongVersion=false;
+    vector<B> menu;
+    auto check=[&](const fs::path& dir){
+        error_code ec;
+        auto path=dir/plans[1].source;
+        if(!fs::is_regular_file(path,ec))return false;
+        for(const char* file:requiredData){
+            if(!fs::is_regular_file(dir/file,ec)){
+                if(!missing)missing=file;
+                return false;
+            }
+        }
+        menu=read(path);
+        if(menu.size()!=menuSize || !matches(menu,menuHash)){
+            wrongVersion=true;
+            return false;
+        }
+        assets=dir;
+        return true;
+    };
+    // Check the flat layout first, then the shallowest matching folder.
+    deque<fs::path> pending{folder/"Data"};
+    while(!pending.empty()){
+        auto dir=move(pending.front());
+        pending.pop_front();
+        if(check(dir))return menu;
+        for(auto& child:subfolders(dir))pending.push_back(move(child));
+    }
+    // Older installs and the sibling Android source tree use one direct child.
+    for(const auto& dir:subfolders(folder))
+        if(_wcsicmp(dir.filename().c_str(),L"Data") && check(dir))return menu;
+    if(wrongVersion)fail("The data pack must match version 3.1.2.");
+    fail("Missing %s. Extract the complete 3.1.2 data pack into GameFiles/Data or any subfolder.",
+         missing?missing:plans[1].source);
+}
 static void prepare(){
     report("GangstarWCH-PC %s Windows x64",pcVersion);
     auto folder=gameRoot/"GameFiles";
@@ -87,17 +145,8 @@ static void prepare(){
         fail("Unsupported APK. Use the original, unmodified 3.1.2 APK listed in README.txt.");
     auto packed=Bytes(bytes).subspan(libOffset,packedSize);
     auto library=compression?inflate(packed,libSize,false):vector<B>(packed.begin(),packed.end());
-    assets=folder/"Data";
-    if(!fs::is_regular_file(assets/plans[1].source)){
-        for(const auto& entry:fs::directory_iterator(folder))
-            if(entry.is_directory() && fs::is_regular_file(entry.path()/plans[1].source)){
-                assets=entry.path();break;
-            }
-    }
-    for(const char* file:{plans[1].source,"font01.ttf","font02.ttf","menu.english","global.english","intro.mp4"})
-        if(!fs::is_regular_file(assets/file))fail("Missing %s. Place the extracted 3.1.2 data files in GameFiles/Data.",file);
-    auto menu=read(assets/plans[1].source);
-    if(menu.size()!=menuSize || !matches(menu,menuHash))fail("The data pack must match version 3.1.2.");
+    auto menu=findData(dataPath(folder));
+    report("Data folder %s",reinterpret_cast<const char*>(assets.u8string().c_str()));
     auto info=FindResourceW(nullptr,MAKEINTRESOURCEW(2),MAKEINTRESOURCEW(10));
     if(!info)fail("Missing host resources");
     auto data=static_cast<const B*>(LockResource(LoadResource(nullptr,info)));
@@ -109,7 +158,8 @@ static void prepare(){
     U created=0;
     for(size_t i=1;i<size(plans);++i){
         const auto& plan=plans[i];
-        const auto target=gameCache/plan.target;
+        auto target=gameCache/plan.target;
+        target.make_preferred();
         if(plan.offset>resource.size() || resource.size()-plan.offset<72)fail("Missing host resource");
         auto recipe=resource.subspan(plan.offset);
         if(matches(read(target),recipe.data()+40))continue;

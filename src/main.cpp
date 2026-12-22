@@ -60,6 +60,22 @@ static void logGameTime(FILE* csv){
         fprintf(csv,",%u,%u,%.3f",w(sound+0x38)&1,w(sound+0x34),mouseLook::number(sound+0x94));
     else fputs(",,,",csv);
 }
+// A single game Present can cause several DXGI presents. Keep the SDK and
+// swap-chain counters separate so replays can measure both rates.
+static void logPresentation(FILE* csv){
+    U generated=0;
+#ifdef WCH_WITH_SDK
+    generated=dx.nv.generated+dx.amd.generated.load()+dx.xe.generated;
+#endif
+    fprintf(csv,",%u,%u,",dx.prepared,generated);
+    UINT submitted=0;
+    if(dx.swapchain && SUCCEEDED(dx.swapchain->GetLastPresentCount(&submitted)))
+        fprintf(csv,"%u",submitted);
+    DXGI_FRAME_STATISTICS stats{};
+    if(dx.swapchain && SUCCEEDED(dx.swapchain->GetFrameStatistics(&stats)))
+        fprintf(csv,",%u,%u",stats.PresentCount,stats.PresentRefreshCount);
+    else fputs(",,",csv);
+}
 static SIZE windowSize(int width,int height,UINT dpi){
     windowedWidth=pcOptions::width;
     int ww=min(int(windowedWidth),int(.85*min(width,height*16/9)));
@@ -284,7 +300,8 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
     FILE* csv=_wfopen((gameRoot/(tag+".csv")).c_str(),L"wb");
     if(!csv)fail("Unable to create timing log");
     fputs("frame,end_ms,interval_ms,work_ms,scene_draws,scene_triangles,draws,triangles,heap_mb,capture,present_interval_ms,present_call_ms,driving",csv);
-    if(testing)fputs(",game_dt_ms,world_ms,physics_steps,body_x,body_y,traffic,pedestrians,parked,prisoners,camera_mode,view_yaw,player_target,radio_on,radio_station,radio_volume",csv);
+    if(testing)fputs(",game_dt_ms,world_ms,physics_steps,body_x,body_y,traffic,pedestrians,parked,prisoners,camera_mode,view_yaw,player_target,radio_on,radio_station,radio_volume"
+                     ",fg_prepared,fg_generated,dxgi_submitted,dxgi_presented,dxgi_refresh",csv);
     fputc('\n',csv);
     double last=now(),origin=last,lastPresent=last,previousBegin=last;deadline=last;
     report("fps cap=%u simulated clock=%d ES extension probe=%d trace=%d step Hz=%u",fpsCap,stepClock,probeAf,verbose,stepHz);
@@ -328,7 +345,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         double end=now();
         fprintf(csv,"%u,%.4f,%.4f,%.4f,%u,%u,%u,%u,%u,%d,%.4f,%.4f,%d",frame,(end-origin)*1000,(end-last)*1000,(end-begin-pacedWait)*1000,
             sceneDraws,sceneTriangles,draws,triangles,heapEnd>>20,shot,(dx.presentStart-lastPresent)*1000,(dx.presentEnd-dx.presentStart)*1000,driving);
-        if(testing)logGameTime(csv);
+        if(testing){logGameTime(csv);logPresentation(csv);}
         fputc('\n',csv);
         lastPresent=dx.presentStart;
         last=end;
