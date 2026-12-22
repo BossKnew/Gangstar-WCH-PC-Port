@@ -4,6 +4,8 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
+!/README.es-419.md
+!/README.zh-CN.md
 !/LICENSE
 !/LICENSE.md
 !/LICENSE.txt

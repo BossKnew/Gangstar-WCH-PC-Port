@@ -10,96 +10,98 @@
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
+**[English](README.md)** | [Español](README.es-419.md) | [简体中文](README.zh-CN.md)
+
 </div>
 
 > [!NOTE]
-> **Special thanks** to [@jessicanataliagta](https://github.com/jessicanataliagta) and everyone who contributed to [AndroidRecomp](https://github.com/jessicanataliagta/AndroidRecomp). Their work was a valuable reference for bringing *Gangstar: West Coast Hustle* to PC.
+> **Special thanks** to [@jessicanataliagta](https://github.com/jessicanataliagta) and the [AndroidRecomp](https://github.com/jessicanataliagta/AndroidRecomp) contributors. Their work was a valuable reference for this port.
 
 ## ✨ Highlights
 
-This unofficial compatibility layer supports the Android version of **Gangstar: West Coast Hustle HD 3.1.2**.
-
 - Play at **up to 4K and 60 FPS** with adjustable draw distance, traffic and pedestrian density.
-- Choose **DLSS, FSR 3 or XeSS** for upscaling and frame generation on supported hardware.
-- Keep your **saves and settings** in the game folder.
+- Choose **DLSS, FSR 3 or XeSS** independently for upscaling and frame generation on supported hardware.
+- The portable build includes the graphics runtimes. No development tools required.
 
 <a name="requirements"></a>
 
 ## 💻 System requirements
 
-- Windows 10 or 11 (x64) and a Direct3D 12 capable GPU.
-- Your own authorized, unmodified **3.1.2 APK** and the matching **extracted data pack**. An unopened OBB archive will not work.
-
-The portable ZIP includes the graphics runtimes. No Python, compiler or SDK installation is required to play.
+- Windows 10 or 11 (x64) and a GPU that supports Direct3D 12.
+- Your own authorized copy of **Gangstar: West Coast Hustle HD 3.1.2** for Android. The ZIP excludes the original APK and data pack.
 
 ## 📦 Installation
 
-1. Extract the entire Windows x64 ZIP from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) into a writable folder. Leave the DLLs beside `GangstarWCH.exe`.
-2. Place a single APK in `GameFiles`. Its filename does not matter.
-3. Copy all extracted data files directly into `GameFiles\Data`.
-4. Run `GangstarWCH.exe`. The first launch prepares the PC menu and language resources locally. Keep the APK and data files in place for future launches.
+1. Extract the Windows x64 ZIP from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) into a writable folder. Keep the DLLs beside `GangstarWCH.exe`.
+2. Put one unmodified APK in `GameFiles`. Any filename works.
+3. Extract the matching data pack into `GameFiles\Data`. The files `newmenu_mahesh123.swf` and `intro.mp4` should sit directly inside it.
+4. Run `GangstarWCH.exe`. Keep the APK and extracted files in place for every launch.
 
-```text
-GangstarWCH.exe
-GameFiles/
-  your-copy.apk
-  Data/
-    newmenu_mahesh123.swf
-    intro.mp4
-    ...all remaining data files...
-```
+<details>
+<summary>Verify your game files</summary>
 
-The supported APK has the SHA-256 digest `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`. Run `GangstarWCH.exe --verify-files` to check the APK and prepare resources without launching the renderer.
+Run `.\GangstarWCH.exe --verify-files` in the game folder to check the APK and cache menu and language files without launching the game.
+
+**Supported APK SHA-256** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+
+</details>
 
 ## 🌐 Languages
 
-The **default source build** supports the game's seven original languages — English, French, German, Spanish, Italian, Japanese and Brazilian Portuguese.
+The **default source build** supports the seven original languages — English, French, German, Spanish, Italian, Japanese and Brazilian Portuguese.
 
-The **Release build** adds **Simplified Chinese (简体中文)** and **Traditional Chinese (繁體中文)**, bringing the total to nine.
+The **Release build** adds **Simplified Chinese (简体中文)** and **Traditional Chinese (繁體中文)** for nine languages in total.
 
-Select your language under **Options → General** and click **OK** to save.
+Choose a language under **Options → General** and click **OK**.
 
 ## 💾 Saves and settings
 
-The game saves at checkpoints. Back up the `userdata` folder beside the EXE before upgrading.
+Back up `userdata` beside the EXE before updating.
 
 | File | Contents |
 | --- | --- |
-| `Gangstar2.sav` | Game progress |
+| `Gangstar2.sav` | Progress saved at checkpoints |
 | `Gangstar2.preferences` | Language and in-game preferences |
 | `pc-settings.ini` | Display and graphics settings |
 
-The game can rebuild `cache`. Screenshots, `run.log`, `run.csv` and other diagnostics stay in the game folder.
+Screenshots and logs (`run.log`, `run.csv`) stay in the game folder. The game can rebuild `cache`.
 
 ## 🎮 Controls
 
 | Action | Control |
 | --- | --- |
-| Move and drive | WASD or arrow keys |
-| Look, aim, attack | Move mouse, hold right mouse, left mouse or Space |
-| Switch weapon / adjust scope | Wheel, or Q outside the scope |
-| Enter or leave a vehicle | F |
-| Use the minimap or adjust the radio's power, station and volume | Hold Alt and click or drag |
-| Open map, skip, confirm | Tab, Backspace, Enter |
-| Toggle borderless fullscreen, save BMP | F11, F12 |
+| Move or drive | WASD or arrow keys |
+| Look / aim | Move the mouse / hold the right button |
+| Attack | Left mouse button or Space |
+| Switch weapons | Mouse wheel or Q when not using the scope |
+| Zoom with the scope | Mouse wheel |
+| Enter or exit a vehicle | F |
+| Use the minimap or radio | Hold Alt and click or drag |
+| Map / skip / confirm | Tab / Backspace / Enter |
+| Borderless fullscreen / BMP screenshot | F11 / F12 |
 
-Right-click aiming prioritizes nearby visible targets in the center of the screen. Close the window to exit.
+Aim assist favors nearby visible targets in the center of the screen. Close the window to quit.
 
 ## 🖥️ Display and graphics
 
-| Menu | Choices and defaults |
+| Menu | Settings (defaults in bold) |
 | --- | --- |
-| Display | 720p, 1080p, **1440p**, 2160p. Windowed by default, VSync off, **60 FPS** or 30 FPS. |
-| Graphics | **SMAA High**, **16× AF**, **6× draw distance**, **2× traffic and pedestrians**. Each can be reduced to stock behavior. |
-| Advanced | Super resolution and frame generation start off. Choose a supported provider for each. The default preset is **Quality** with a **2×** frame multiplier. |
+| Display | 720p, 1080p, **1440p**, 2160p · 30 or **60 FPS** · **Windowed** · **VSync off** |
+| Graphics | **SMAA High** · **16× AF** · **6× draw distance** · **2× traffic and pedestrians** |
+| Advanced | Upscaling and frame generation **off** · **Quality** preset · **2×** multiplier |
 
-The FPS cap controls the base render rate. Interpolated frames do not advance the game clock. Available features depend on the GPU, driver and Windows configuration. The HUD stays at output resolution. Selecting an upscaler locks the AA setting until you turn upscaling off.
+The FPS cap applies to rendered frames. Generated frames do not advance game time. Upscaling locks the anti-aliasing setting and keeps the HUD at output resolution.
 
-Temporary overrides include `--fps 30`, `--draw-distance 1` through `12`, `--traffic 1` through `4`, `--pedestrians 1` through `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute` and `--trace`.
+<details>
+<summary>Temporary launch options</summary>
+
+`--fps 30`, `--draw-distance 1` to `12`, `--traffic 1` to `4`, `--pedestrians 1` to `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute`, `--trace`.
+
+</details>
 
 ## 🛠️ Build from source
 
-Use x64 Visual Studio C++ tools with C++20 and a Windows SDK containing `fxc.exe` and `rc.exe`. Python 3.12 is tested. Put your APK and extracted data under `GameFiles` at the repository root using the same layout as above. For existing developer workspaces, the sibling `GangstarWCH-Android` directory and `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder are also recognized.
+Use Visual Studio x64 C++20 tools, a Windows SDK with `fxc.exe` and `rc.exe`, and Python 3.10+ (tested with 3.12). Set up `GameFiles` at the repository root as above, then run these commands in PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -108,7 +110,10 @@ python -m venv .venv
 .\bin\GangstarWCH.exe
 ```
 
-The default build uses native rendering. To enable the optional graphics providers, place the three official SDKs in one directory, retain their notices and pass `-SdkRoot` to the build script.
+<details>
+<summary>Graphics SDKs and build options</summary>
+
+The default build renders at native resolution. To enable upscaling and frame generation, put the official SDKs and their notices in these folders and run `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
@@ -117,25 +122,23 @@ sdk/
   XeSS-SDK-3.0.2/
 ```
 
-```powershell
-.\Build.ps1 -SdkRoot .\sdk
-.\Build.ps1 -SdkRoot .\sdk -HostOnly
-```
+- `-Python` selects the interpreter.
+- Use `-HostOnly` if only the C++ host changed since the last full build. Rebuild everything after translator changes.
+- `-RebuildChinese` requires the private translation sheets in `localization/strings` and `localization/strings-TW` plus `sdk/Fonts/SourceHanSans.ttc`.
+- `-Release` requires all three SDKs and both Chinese packs. It validates the packs and writes one ZIP to `Release`.
 
-Use `-Python` to select a specific interpreter. Use `-HostOnly` after a full build when only the C++ host changed. A full rebuild is required after changing the translator. For maintainers with both private language packs, `.\Build.ps1 -SdkRoot .\sdk -Release` validates the packs and writes a single portable ZIP under `Release`.
+Existing workspaces can also use `../GangstarWCH-Android` with the APK and the `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder.
 
-To rebuild the optional Chinese packs, maintainers need the private translation sheets in `localization/strings` and `localization/strings-TW` and the font collection at `sdk/Fonts/SourceHanSans.ttc`. Run `.\Build.ps1 -SdkRoot .\sdk -RebuildChinese`. These inputs stay outside Git.
+</details>
 
 ## 🧩 Compatibility
 
-The translator targets the original 3.1.2 ARM library. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. At startup it checks the APK and reconstructs the game image in memory. Android store, billing, analytics and web integrations are offline. Full story progression and all GPU combinations remain unverified.
+The translator targets the 3.1.2 ARM library. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. Android store, billing, analytics and web services are offline. Testing has not covered the entire story or every GPU configuration.
 
 ## ⚖️ License
 
-**The [MIT License](LICENSE) applies only to the original compatibility layer code written by this project's contributors.** This includes our Windows host, translation tools and platform adapters.
+**The [MIT License](LICENSE) covers only this project's original compatibility layer code**, including the Windows host, code translator and platform adapters.
 
-The game remains the property of its respective rights holders. The MIT license grants no rights to the APK, data pack, original game code, translated x64 game instructions, game icon, artwork, fonts or localized game text.
+It grants no rights to the APK, data pack, original or translated game code, icon, artwork, fonts or localized game text. [Third-party components](THIRD_PARTY_NOTICES.md) retain their own licenses. The ZIP includes `LICENSE` and `licenses/`.
 
-Third-party libraries, graphics SDKs and runtime binaries retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.md) for component-specific terms. The portable ZIP includes the project license in `LICENSE` and third-party notices in `licenses/`.
-
-This independent project has no affiliation with Gameloft.
+This unofficial project is independent of Gameloft.

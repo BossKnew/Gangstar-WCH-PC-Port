@@ -1,0 +1,144 @@
+<div align="center">
+
+<img src="docs/icon.png" alt="Ícono de Gangstar: West Coast Hustle" width="120" height="120">
+
+# Gangstar: West Coast Hustle for PC
+
+**Juega este clásico de Android en Windows con teclado y mouse.**
+
+[![Release – View all](https://img.shields.io/badge/release-View%20all-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases)
+[![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
+[![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
+
+[English](README.md) | **[Español](README.es-419.md)** | [简体中文](README.zh-CN.md)
+
+</div>
+
+> [!NOTE]
+> **Un agradecimiento especial** a [@jessicanataliagta](https://github.com/jessicanataliagta) y a quienes colaboraron en [AndroidRecomp](https://github.com/jessicanataliagta/AndroidRecomp). Su trabajo fue una referencia muy útil para adaptar el juego a PC.
+
+## ✨ Características principales
+
+- Juega en resoluciones de hasta **4K a 60 FPS**. Ajusta la distancia de dibujado y la cantidad de vehículos y peatones.
+- En equipos compatibles, elige **DLSS, FSR 3 o XeSS** por separado para el reescalado y la generación de fotogramas.
+- La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
+
+<a name="requirements"></a>
+
+## 💻 Requisitos
+
+- Windows 10 u 11 (x64) y una GPU compatible con Direct3D 12.
+- Tu propia copia autorizada de **Gangstar: West Coast Hustle HD 3.1.2** para Android. El ZIP no incluye el APK original ni el paquete de datos.
+
+## 📦 Instalación
+
+1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta donde tengas permiso de escritura. Deja los archivos DLL junto a `GangstarWCH.exe`.
+2. Coloca un solo APK sin modificar en `GameFiles`. El nombre del archivo no importa.
+3. Descomprime el paquete de datos de esa versión en `GameFiles\Data`. Los archivos `newmenu_mahesh123.swf` e `intro.mp4` deben quedar directamente en esa carpeta.
+4. Ejecuta `GangstarWCH.exe`. Conserva el APK y los datos en sus carpetas para los próximos inicios.
+
+<details>
+<summary>Verificar los archivos del juego</summary>
+
+Desde la carpeta del juego, ejecuta `.\GangstarWCH.exe --verify-files` para verificar el APK y preparar la caché del menú y de los idiomas sin abrir el juego.
+
+**SHA-256 del APK compatible** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+
+</details>
+
+## 🌐 Idiomas
+
+Al **compilar desde el código fuente** con las opciones predeterminadas, obtienes los siete idiomas originales del juego (inglés, francés, alemán, español, italiano, japonés y portugués de Brasil).
+
+La versión publicada en **Releases** también incluye **chino simplificado (简体中文)** y **chino tradicional (繁體中文)**, para un total de nueve idiomas.
+
+En **Options → General**, elige el idioma y haz clic en **OK**.
+
+## 💾 Partidas guardadas y configuración
+
+Antes de actualizar, haz una copia de seguridad de la carpeta `userdata`, ubicada junto al ejecutable.
+
+| Archivo | Contenido |
+| --- | --- |
+| `Gangstar2.sav` | Progreso guardado en los puntos de control |
+| `Gangstar2.preferences` | Idioma y preferencias del juego |
+| `pc-settings.ini` | Configuración de pantalla y gráficos |
+
+Las capturas y los registros (`run.log`, `run.csv`) se guardan en la carpeta del juego. El juego puede regenerar la carpeta `cache`.
+
+## 🎮 Controles
+
+| Acción | Control |
+| --- | --- |
+| Moverte o conducir | WASD o las flechas del teclado |
+| Mover la cámara / apuntar | Mueve el mouse / mantén presionado el botón derecho |
+| Atacar | Botón izquierdo del mouse o barra espaciadora |
+| Cambiar de arma | Rueda del mouse o Q cuando no estés usando la mira telescópica |
+| Ajustar el zoom de la mira | Rueda del mouse |
+| Subirte a un vehículo o bajarte | F |
+| Usar el minimapa o la radio | Mantén presionada la tecla Alt y haz clic o arrastra el cursor |
+| Abrir el mapa / omitir / confirmar | Tab / Retroceso / Enter |
+| Alternar pantalla completa sin bordes / guardar una captura BMP | F11 / F12 |
+
+La asistencia de apuntado prioriza los objetivos cercanos y visibles en el centro de la pantalla. Para salir, cierra la ventana.
+
+## 🖥️ Pantalla y gráficos
+
+| Menú | Opciones (valores predeterminados en negrita) |
+| --- | --- |
+| Display | 720p, 1080p, **1440p**, 2160p · 30 o **60 FPS** · **Modo ventana** · **VSync desactivado** |
+| Graphics | **SMAA alto** · **Filtrado anisotrópico 16×** · **Distancia de dibujado 6×** · **Vehículos y peatones 2×** |
+| Advanced | Reescalado y generación de fotogramas **desactivados** · Modo **Calidad** · Multiplicador **2×** |
+
+El límite de FPS se aplica a los fotogramas renderizados. Los fotogramas generados no aceleran el juego. Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
+
+<details>
+<summary>Opciones de inicio para una sola sesión</summary>
+
+`--fps 30`, `--draw-distance 1` a `12`, `--traffic 1` a `4`, `--pedestrians 1` a `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute`, `--trace`.
+
+</details>
+
+## 🛠️ Compilar desde el código fuente
+
+Necesitas las herramientas de C++20 de Visual Studio para x64, un SDK de Windows con `fxc.exe` y `rc.exe`, y Python 3.10 o posterior (probado con 3.12). Prepara `GameFiles` en la raíz del repositorio como se indica en la instalación. Luego ejecuta estos comandos en PowerShell.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\Build.ps1
+.\bin\GangstarWCH.exe
+```
+
+<details>
+<summary>SDK de gráficos y opciones de compilación</summary>
+
+De forma predeterminada, el juego se renderiza a resolución nativa. Para habilitar el reescalado y la generación de fotogramas, coloca los tres SDK oficiales con sus avisos de licencia en estas carpetas y ejecuta `.\Build.ps1 -SdkRoot .\sdk`.
+
+```text
+sdk/
+  Streamline-SDK-v2.14.16/
+  FidelityFX-SDK-2.4.0/
+  XeSS-SDK-3.0.2/
+```
+
+- `-Python` permite elegir el intérprete.
+- Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
+- `-RebuildChinese` requiere los archivos de traducción privados en `localization/strings` y `localization/strings-TW` y la colección de fuentes `sdk/Fonts/SourceHanSans.ttc`.
+- `-Release` requiere los tres SDK y ambos paquetes de chino. Valida los paquetes y genera un solo ZIP en `Release`.
+
+También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.
+
+</details>
+
+## 🧩 Compatibilidad
+
+El traductor está diseñado para la biblioteca ARM de la versión 3.1.2. La aplicación de Windows usa Direct3D 12, XAudio2 y Media Foundation. La tienda de Android, los pagos, la telemetría y los servicios web están desactivados. Faltan por probar partes de la historia y algunas configuraciones de GPU.
+
+## ⚖️ Licencia
+
+**La [licencia MIT](LICENSE) solo cubre el código original que el proyecto aporta a la capa de compatibilidad**. Esto incluye el componente de Windows, el traductor de código y los adaptadores de plataforma.
+
+La licencia no otorga derechos sobre el APK, el paquete de datos, el código original o traducido del juego, el ícono, las ilustraciones, las fuentes ni los textos localizados. Los [componentes de terceros](THIRD_PARTY_NOTICES.md) conservan sus propias licencias. El ZIP incluye `LICENSE` y la carpeta `licenses/`.
+
+Este proyecto no oficial es independiente de Gameloft.
