@@ -14,6 +14,9 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        env:
+          # Initialize Git with the same object format as the remote before fetching.
+          GIT_DEFAULT_HASH: sha256
         with:
           ref: ${{ github.event.repository.default_branch }}
       - name: Sync all READMEs with the latest stable release
