@@ -21,7 +21,7 @@ GameFiles/
 
 The release targets Windows 10/11 x64 and a Direct3D 12 GPU. It includes the Windows runtimes for DLSS, FSR 3 and XeSS. You can play without installing a compiler or Python. The APK SHA-256 for this release is `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`. An unopened OBB archive will not work. Keep the extracted files together.
 
-**Languages.** In **Options → General**, move left once from English for Traditional Chinese or twice for Simplified Chinese. Click **OK** to save. The full release includes both [Chinese language packs](docs/chinese.md) alongside the original seven languages.
+**Languages.** The full release includes Simplified and Traditional Chinese alongside the original seven languages. In **Options → General**, move left once from English for Traditional Chinese or twice for Simplified Chinese. Click **OK** to save.
 
 **Save data.** Back up `userdata` next to the EXE before upgrading. `Gangstar2.sav` contains progress, `Gangstar2.preferences` holds in-game preferences and `pc-settings.ini` holds display and graphics settings. The game saves at checkpoints. The `cache` directory can be rebuilt. Screenshots and `run.log`, `run.csv` and diagnostic files stay in the game folder. Use `--verify-files` to check the APK and prepare resources without launching the renderer.
 
@@ -78,27 +78,11 @@ sdk/
 
 Use `-Python` to select a specific interpreter. Use `-HostOnly` after a full build when only the C++ host changed. A full rebuild is required after changing the translator. For maintainers with both private language packs, `.\Build.ps1 -SdkRoot .\sdk -Release` validates the packs and writes a single portable ZIP under `Release`.
 
-## Testing and design
+To rebuild the optional Chinese packs, maintainers need the private translation sheets in `localization/strings` and `localization/strings-TW` and the font collection at `sdk/Fonts/SourceHanSans.ttc`. Run `.\Build.ps1 -SdkRoot .\sdk -RebuildChinese`. These inputs stay outside Git.
 
-Run scripts at the repository root. Tests use separate profiles under `build/tests` and leave player progress alone.
+## Compatibility
 
-```powershell
-.\Test-Port.ps1 -Trace -Fps 30
-.\Test-Port.ps1 -Extended
-.\Test-Options.ps1
-.\Test-AF.ps1
-.\Test-Aim.ps1
-.\Test-Radio.ps1
-.\Test-Advanced.ps1 -AllPairs
-.\Test-Chinese.ps1
-.\Measure-Game.ps1
-```
-
-The advanced and Chinese tests require the matching optional inputs. Testing covers first-mission movement, driving, menus, reloads and selected graphics configurations. Full story progression, every vehicle and all GPU combinations remain unverified. Android store, billing, analytics and web integrations are offline.
-
-- [Translator and Windows host](docs/engineering.md)
-- [Rendering and fonts](docs/graphics.md) · [Draw distance](docs/draw-distance.md) · [CMAA2 experiment](docs/cmaa2.md)
-- [Clocks and performance measurements](docs/performance.md)
+The translator targets the original 3.1.2 ARM library. At startup the Windows host checks the APK and reconstructs the game image in memory. Android store, billing, analytics and web integrations are offline. Full story progression and all GPU combinations remain unverified.
 
 ## License
 

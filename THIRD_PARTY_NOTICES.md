@@ -14,7 +14,7 @@ The [stb license](https://github.com/nothings/stb/blob/master/LICENSE) and the l
 
 ## Local build tools and optional inputs
 
-- [pyelftools](https://github.com/eliben/pyelftools) 0.33 is public domain. Its bundled Construct parser has a separate license. [Capstone](https://github.com/capstone-engine/capstone) 5.0.6 uses BSD-3-Clause. [fontTools](https://github.com/fonttools/fonttools) 4.69.1 uses MIT with additional notices for external components. These Python packages are development dependencies and are absent from the portable ZIP.
+- [pyelftools](https://github.com/eliben/pyelftools) 0.33 is public domain. Its bundled Construct parser has a separate license. [fontTools](https://github.com/fonttools/fonttools) 4.69.1 uses MIT with additional notices for external components. These Python packages are development dependencies and are absent from the portable ZIP.
 - [Adobe Source Han Sans](https://github.com/adobe-fonts/source-han-sans) SC and TC Medium glyphs are adapted for the optional local language packs. See [SIL OFL 1.1](third_party/SourceHanSans-OFL.txt). The reserved font name is Source. The OFL covers the Adobe font material. It does not grant rights to any game font or translation.
 - The Windows host calls platform APIs from the Windows SDK. No Microsoft compiler, Windows SDK or Android runtime is bundled.
 

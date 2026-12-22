@@ -3,7 +3,6 @@ Run from GangstarWCH-PC. Does not require an assembler or executable heap.
 """
 from pathlib import Path
 from struct import pack, pack_into, unpack_from
-from collections import Counter
 from array import array
 import io
 from elftools.elf.elffile import ELFFile
@@ -28,18 +27,13 @@ def i32(x): return pack('<I',x&0xffffffff)
 def sx(n,bits): return (n^(1<<(bits-1)))-(1<<(bits-1))
 
 # Link at guest VA zero. Page zero is inaccessible in the host reservation.
-symbols = list(sec('.symtab').iter_symbols())
 text = sec('.text')
 start, end = text['sh_addr'], text['sh_addr']+text['sh_size']
 tags = {end:'$d'}
-for s in symbols:
+for s in sec('.symtab').iter_symbols():
     a, n = s['st_value'], s.name
     if start <= a < end and n in ('$a','$t','$d'):
         if n == '$a' or a not in tags: tags[a] = n
-with open(out/'symbols.txt','w') as f:
-    for s in sorted(symbols,key=lambda x:x['st_value']):
-        if s['st_value'] and s.name and not s.name.startswith('$'):
-            print('%08x %06x %s'%(s['st_value'],s['st_size'],s.name),file=f)
 dyn = list(sec('.dynsym').iter_symbols())
 imports = [s.name for s in dyn if not s['st_value'] and s.name and s['st_info']['type']=='STT_FUNC']
 imports += ['__aeabi_f2uiz']
@@ -99,8 +93,6 @@ with open(out/'imports.h','w') as h:
             print('constexpr unsigned %s=0x%x;'%('_'.join(s.name.split('_')[-2:]),s['st_value']),file=h)
     for name,a in [('textStart',start),('textEnd',end),('imageSize',len(img))]:
         print(f'constexpr unsigned {name}=0x{a:x};',file=h)
-with open(out/'plt.txt','w') as f:
-    for a,n in plt.items(): print(f'{a:08x} 00000c {n}',file=f)
 
 # r0-r7 in 32-bit x86 registers. Guest r8-r12 backed by CPU.r in memory.
 # rbp=CPU*, r12=dispatch, r14=RAM. ecx/r11 are scratch. LR and SP stay live.
@@ -214,7 +206,6 @@ def shift(d,a,k,kind):
         rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),31));k=1
     rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),k));addflags()
 
-calls=Counter()
 # One 12-sheet row per language. Keep the style fields at +158..+167
 # intact and append rows 7 and 8 at +168, expanding the sole allocation.
 pack_access = {0x335404:0x5808, 0x335418:0x5808,  # loaded?
@@ -454,7 +445,7 @@ def thumb(x):
             branch(0x2f1f3c,4)
         imm(LR,pc+5)
         if target in plt:
-            n=plt[target];calls[n]+=1
+            n=plt[target]
             if not soft(n): imm(T,traps[n]);jmp(leave)
         else: branch(target)
     else: raise ValueError((hex(pc),hex(x)))
@@ -642,4 +633,3 @@ header+=section(b'.text',len(code),100,0x60500020)+section(b'.rdata',len(data),1
 syms=sym(b'armRun',0,1,32)+sym(b'armTrap',leave,1)+sym(b'armMap',0,2)
 (out/'game.obj').write_bytes(header+code+data+syms+i32(4))
 print(f'{count:,} Thumb instructions, {sum(x=="$a" for x in tags.values())} ARM routines, {len(fixups):,} branches, {len(code):,} x64 text bytes')
-print(calls.most_common(22))

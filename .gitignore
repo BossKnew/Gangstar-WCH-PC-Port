@@ -11,8 +11,6 @@
 !/requirements.txt
 !/Build.ps1
 !/compile.cmd
-!/Measure-Game.ps1
-!/Test-*.ps1
 
 !/src/
 /src/*
@@ -22,14 +20,8 @@
 !/tools/
 /tools/*
 !/tools/*.py
-!/tools/python-env.ps1
-!/tests/
-/tests/*
-!/tests/*.cpp
-!/tests/*.txt
 !/docs/
 /docs/*
-!/docs/*.md
 !/docs/player-guide.txt
 !/localization/
 /localization/*
@@ -49,11 +41,9 @@
 !/third_party/smaa/Textures/AreaTex.h
 !/third_party/smaa/Textures/SearchTex.h
 
-# Generated headers and disassembly reports are local even if misplaced.
+# Generated headers are local even if misplaced.
 imports.h
 runtime_plan.h
 pc_text.h
-symbols.txt
-plt.txt
 __pycache__/
 *.py[cod]

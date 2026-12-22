@@ -10,7 +10,11 @@ try {
     foreach ($folder in 'build','bin') {
         if (-not (Test-Path -LiteralPath $folder)) { New-Item -Path $folder -ItemType Directory | Out-Null }
     }
-    . .\tools\python-env.ps1
+    if (-not $Python) {
+        if (Test-Path -LiteralPath '.venv\Scripts\python.exe') { $Python='.venv\Scripts\python.exe' }
+        elseif (Get-Command py -ErrorAction SilentlyContinue) { $Python='py' }
+        else { $Python='python' }
+    }
     $env:WCH_SDK_ROOT=if ($SdkRoot) { (Resolve-Path -LiteralPath $SdkRoot).Path } else { $null }
     if (Test-Path -LiteralPath 'deps') {
         $env:PYTHONPATH=(Join-Path $PSScriptRoot 'deps') + [IO.Path]::PathSeparator + $previousPath
@@ -27,7 +31,7 @@ try {
     }
     if (-not $HostOnly) {
         & $Python -B -c "import elftools"
-        if ($LASTEXITCODE -ne 0) { throw "Install pyelftools 0.33 in deps first. See README.md" }
+        if ($LASTEXITCODE -ne 0) { throw 'Install the dependencies from requirements.txt. See README.md.' }
         & $Python -B tools\lift.py
         if ($LASTEXITCODE -ne 0) { throw 'Static translation failed' }
     } elseif (!(Test-Path build\image.delta) -or !(Test-Path build\game.obj)) {

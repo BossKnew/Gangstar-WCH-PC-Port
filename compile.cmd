@@ -20,19 +20,15 @@ if defined WCH_SDK_ROOT (
 )
 rc /nologo /i build /fo build\runtime.res build\runtime.rc
 if errorlevel 1 exit /b 1
-if /i "%1"=="boot" (
-  cl %opts% tests\boot.cpp build\game.obj build\runtime.res user32.lib /Febuild\boot.exe /link /incremental:no /opt:noicf
-) else (
-  fxc /nologo /T rootsig_1_0 /E SmaaRoot /Fh build\smaaRoot.h /Vn smaaRoot src\smaa_pass.hlsl
+fxc /nologo /T rootsig_1_0 /E SmaaRoot /Fh build\smaaRoot.h /Vn smaaRoot src\smaa_pass.hlsl
+if errorlevel 1 exit /b 1
+for %%S in (edges weights blend) do (
+  fxc /nologo /O3 /T vs_5_1 /E %%SVS /Fh build\%%SVS.h /Vn %%SVS src\smaa_pass.hlsl
   if errorlevel 1 exit /b 1
-  for %%S in (edges weights blend) do (
-    fxc /nologo /O3 /T vs_5_1 /E %%SVS /Fh build\%%SVS.h /Vn %%SVS src\smaa_pass.hlsl
-    if errorlevel 1 exit /b 1
-    fxc /nologo /O3 /T ps_5_1 /E %%SPS /Fh build\%%SPS.h /Vn %%SPS src\smaa_pass.hlsl
-    if errorlevel 1 exit /b 1
-  )
-  if not exist build\stb_vorbis.obj cl /nologo /c /O2 /MT /D_CRT_SECURE_NO_WARNINGS /DSTB_VORBIS_NO_STDIO /Fobuild\stb_vorbis.obj third_party\stb_vorbis.c
+  fxc /nologo /O3 /T ps_5_1 /E %%SPS /Fh build\%%SPS.h /Vn %%SPS src\smaa_pass.hlsl
   if errorlevel 1 exit /b 1
-  cl %opts% %sdk% src\main.cpp build\game.obj build\runtime.res build\stb_vorbis.obj xaudio2.lib ole32.lib mfplat.lib mfreadwrite.lib mfuuid.lib d3d12.lib dxgi.lib d3dcompiler.lib user32.lib gdi32.lib winmm.lib %vendorlibs% /Febuild\GangstarWCH.exe /link %delayed% /incremental:no /opt:noicf /subsystem:windows
 )
+if not exist build\stb_vorbis.obj cl /nologo /c /O2 /MT /D_CRT_SECURE_NO_WARNINGS /DSTB_VORBIS_NO_STDIO /Fobuild\stb_vorbis.obj third_party\stb_vorbis.c
+if errorlevel 1 exit /b 1
+cl %opts% %sdk% src\main.cpp build\game.obj build\runtime.res build\stb_vorbis.obj xaudio2.lib ole32.lib mfplat.lib mfreadwrite.lib mfuuid.lib d3d12.lib dxgi.lib d3dcompiler.lib user32.lib gdi32.lib winmm.lib %vendorlibs% /Febuild\GangstarWCH.exe /link %delayed% /incremental:no /opt:noicf /subsystem:windows
 exit /b %errorlevel%
