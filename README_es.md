@@ -52,7 +52,7 @@ Al **compilar desde el código fuente** con las opciones predeterminadas, obtien
 
 El **ZIP para Windows de la sección Releases** también incluye chino simplificado (简体中文), chino tradicional (繁體中文), coreano (한국어), ruso (Русский) y turco (Türkçe), para un total de 12 idiomas. Al actualizar, se conserva el idioma que elegiste.
 
-En **Options → General**, elige el idioma y haz clic en **OK**. Si avanzas hacia la izquierda desde English, primero verás Türkçe, Русский, 한국어, 繁體中文 y 简体中文.
+En **Options → General**, elige el idioma y haz clic en **OK**.
 
 ## 💾 Partidas guardadas y configuración
 

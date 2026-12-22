@@ -52,7 +52,7 @@ Avec les options par défaut, la **compilation à partir des sources** prend en 
 
 L’**archive ZIP pour Windows** disponible sur la page Releases propose aussi le chinois simplifié (简体中文), le chinois traditionnel (繁體中文), le coréen (한국어), le russe (Русский) et le turc (Türkçe), soit 12 langues au total. La mise à jour conserve votre choix de langue.
 
-Ouvrez **Options → General**, choisissez votre langue et cliquez sur **OK**. Pour passer d’English à Français, appuyez une fois sur la flèche de droite. Vers la gauche, les cinq premières langues sont Türkçe, Русский, 한국어, 繁體中文 et 简体中文.
+Ouvrez **Options → General**, choisissez votre langue et cliquez sur **OK**.
 
 ## 💾 Sauvegardes et paramètres
 

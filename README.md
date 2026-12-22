@@ -52,7 +52,7 @@ The **default source build** supports the seven original languages — English, 
 
 The **Windows ZIP from Releases** adds Simplified Chinese (简体中文), Traditional Chinese (繁體中文), Korean (한국어), Russian (Русский) and Turkish (Türkçe) for 12 languages in total. Your language selection carries over when you update.
 
-Choose a language under **Options → General** and click **OK**. Moving left from English cycles through Türkçe, Русский, 한국어, 繁體中文 and 简体中文 first.
+Choose a language under **Options → General** and click **OK**.
 
 ## 💾 Saves and settings
 
