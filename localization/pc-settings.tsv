@@ -1,0 +1,23 @@
+general	General	通用	通用
+tutorial	Show Tutorial	显示教学提示	顯示教學提示
+display	Display	显示	顯示
+graphics	Graphics	图形	圖形
+advanced	Advanced	高级	進階
+sr	Super Resolution	超分辨率	超解析度
+quality	Upscaling Quality	超分质量	超解析度品質
+fg	Frame Generation	帧生成	幀生成
+factor	Frame Multiplier	帧生成倍率	幀生成倍率
+performance	Performance	性能	效能
+balanced	Balanced	平衡	平衡
+qualityMode	Quality	质量	品質
+resolution	Resolution	分辨率	解析度
+vsync	VSync	垂直同步	垂直同步
+fullscreen	Fullscreen	全屏	全螢幕
+fps	Frame Rate Limit	帧率限制	幀率限制
+aa	Anti-Aliasing	抗锯齿	反鋸齒
+af	Anisotropic Filtering	各向异性过滤	非等向性過濾
+distance	Draw Distance	绘制距离	繪製距離
+density	NPC Density	NPC密度	NPC密度
+on	On	开启	開啟
+off	Off	关闭	關閉
+original	Original	原版	原版

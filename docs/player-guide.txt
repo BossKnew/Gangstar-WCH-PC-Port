@@ -1,0 +1,83 @@
+Gangstar West Coast Hustle 3.1.2   |   Windows x64
+
+This unofficial compatibility layer requires your own authorized Android copy.
+It includes the Windows host, translated x64 code, the original app icon,
+Chinese localization changes and graphics runtimes. It contains no APK or
+Android data pack. No installer, Python, compiler or SDK setup is needed.
+
+Getting started
+
+1. Extract the entire ZIP into a writable folder on Windows 10/11 x64.
+   Keep the DLLs beside GangstarWCH.exe. Use a Direct3D 12 capable GPU.
+2. Put one unmodified 3.1.2 APK in GameFiles. The filename does not matter.
+3. Copy the contents of the extracted 3.1.2 data pack into GameFiles\Data.
+   Place newmenu_mahesh123.swf, intro.mp4 and the other files directly there.
+   A single extracted data folder under GameFiles also works.
+4. Run GangstarWCH.exe. Keep both inputs in place for every launch.
+
+    GangstarWCH.exe
+    GameFiles\your-copy.apk
+    GameFiles\Data\newmenu_mahesh123.swf
+    GameFiles\Data\intro.mp4
+    GameFiles\Data\...remaining files...
+
+Supported APK SHA-256
+{APK_SHA256}
+
+English is the default. Under Options > General, go left once from English
+for Traditional Chinese or twice for Simplified Chinese. Click OK to apply.
+
+简体中文 / 繁體中文
+
+把整个 ZIP 解压到可写目录。将原版 3.1.2 APK 放进 GameFiles，数据包解压后的全部
+文件放进 GameFiles\Data。确保该目录能直接看到 newmenu_mahesh123.swf 和 intro.mp4。
+双击 GangstarWCH.exe。打开 Options > General，从 English 向左一次选择繁體中文，
+向左两次选择简体中文，点击 OK 确认。无需另装字体或汉化包。
+存档与设置保存在程序旁的 userdata。升级前请备份整个 userdata 文件夹。
+根目录中的 MIT 许可证仅适用于项目贡献者原创的兼容层代码。原游戏及其转译代码、
+图标、字体、汉化文本和第三方组件均不在该授权范围内。
+
+Controls
+
+WASD or arrows     Walk or drive         Mouse           Look
+Right mouse        Hold to aim          Left / Space    Attack
+Wheel / Q          Change weapon        F               Enter or exit a car
+Hold Alt           Use pointer / radio  Tab             Map
+Backspace          Skip                 Enter           Confirm
+F11                Borderless window    F12             Save a BMP screenshot
+
+Options > Display controls resolution, VSync, fullscreen and the 30/60 FPS cap.
+Graphics controls SMAA, anisotropic filtering, draw distance and NPC density.
+Advanced offers supported upscalers and frame generation. Availability varies
+with the GPU, driver and system. Both features start off. The FPS cap applies
+to rendered frames. Generated frames do not advance the simulation.
+
+Files and troubleshooting
+
+Keep userdata when updating. Gangstar2.sav holds progress, Gangstar2.preferences
+holds in-game preferences, and pc-settings.ini stores PC options. The game
+saves at checkpoints. The cache folder can be regenerated from your files.
+Logs, frame timings and screenshots stay beside the EXE. Check run.log if
+startup fails. Close the game before moving the folder or clearing cache.
+
+Credits and terms
+
+The MIT license in LICENSE applies only to the original compatibility layer
+code written by this project's contributors. It grants no rights to the game,
+translated game instructions, icon, fonts, localized text or third-party software.
+
+Game, icon, original fonts, names and related content belong to their rights
+holders. This project is independent of Gameloft. No rights to the original
+game are granted. Do not share game files or the generated cache.
+
+Graphics integration uses NVIDIA RTX™ technologies including NVIDIA DLSS
+and NVIDIA Reflex, AMD FidelityFX Super Resolution and Intel XeSS.
+This software contains source code provided by NVIDIA Corporation.
+The runtime libraries are supplied for use with this application under their
+respective terms in licenses. Do not redistribute the vendor libraries as
+standalone products. Review the vendor terms before using them.
+
+Audio decoding and decompression use stb. Anti-aliasing uses SMAA by Jorge
+Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro and Diego Gutierrez.
+Chinese glyphs are adapted from Adobe Source Han Sans SC/TC Medium under
+the SIL Open Font License 1.1. See licenses for the full notices.

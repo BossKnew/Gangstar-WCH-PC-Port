@@ -1,0 +1,345 @@
+#include "platform.h"
+#include "gles.h"
+#include "audio.h"
+#include <charconv>
+
+struct ReplayInput {int id,action,x,y;};
+static multimap<U,ReplayInput> script;
+static bool fullscreen=false,requestShot=false;
+static WINDOWPLACEMENT normalPlacement{sizeof(WINDOWPLACEMENT)};
+static U windowedWidth;
+static HWND window=nullptr;
+static bool starting=true;
+static bool driving=false;
+// Application singleton and GS3DStuff::lastTime in libsanangeles.so 3.1.2.
+static constexpr U gameApp=0x4a38d8, worldTime=0x4a3b7c;
+static void stabilizePhysics(){
+    // GS3DStuff::update adds whole milliseconds to a 1/60 s accumulator.
+    // Near zero, 16/17 ms deltas can alternate between zero and two steps.
+    // Give the next step 2 ms of headroom. Repay the previous adjustment
+    // first, so the total phase shift stays in [0, 4 ms] even after a stall.
+    static float credit=0.f;
+    U& accumulator=w(gameApp+0x60);
+    float remaining=bit_cast<float>(accumulator)-credit;
+    credit=clamp(.002f-remaining,0.f,.004f);
+    accumulator=bit_cast<U>(remaining+credit);
+}
+static U playerAddress(){
+    U p=w(0x4a3b70); // GS3DStuff::playerTest
+    return p>=0x1000000 && p<=heapEnd-0x114?p:0;
+}
+static bool inVehicle(){
+    U p=playerAddress();
+    if(!p)return false;
+    if(verbose && frame%60==0)report("player=%x car=%x flags=%x %x",p,w(p+0xe0),w(p+0x10c),w(p+0x110));
+    return (w(p+0x110)&0x400) && w(p+0xe0);
+}
+#include "pc_input.h"
+// Test runs only. Sample the game's own clocks after nativeRender, independently
+// of the host's Present timing. Offsets are specific to libsanangeles.so 3.1.2.
+static void logGameTime(FILE* csv){
+    constexpr U ticksPerFrame=0x4a3a48;
+    fprintf(csv,",%u,%u,%u",w(ticksPerFrame),w(worldTime),w(gameApp+0x64));
+    U player=playerAddress(),body=player?w(player+0xd8):0;
+    if(body>=0x1000000 && body<=heapEnd-12)
+        fprintf(csv,",%.6f,%.6f",bit_cast<float>(w(body+4)),bit_cast<float>(w(body+8)));
+    else fputs(",,",csv);
+    population::sample(csv);
+    U manager=w(0x4a707c);
+    U camera=pcInput::valid(manager,0x18)?w(manager+0x14):0;
+    if(pcInput::valid(camera,0x1c) && pcInput::valid(player,0x12c))
+        fprintf(csv,",%u,%.7f,%u",w(manager+0x10),mouseLook::facing(camera),w(player+0x128));
+    else fputs(",,,",csv);
+    // Sample SoundManager itself so replays check playback independently of the HUD.
+    U sound=w(0x4a96c0);
+    if(driving && pcInput::valid(sound,0x98))
+        fprintf(csv,",%u,%u,%.3f",w(sound+0x38)&1,w(sound+0x34),mouseLook::number(sound+0x94));
+    else fputs(",,,",csv);
+}
+static SIZE windowSize(int width,int height,UINT dpi){
+    windowedWidth=pcOptions::width;
+    int ww=min(int(windowedWidth),int(.85*min(width,height*16/9)));
+    RECT r{0,0,ww,ww*9/16};
+    AdjustWindowRectExForDpi(&r,WS_OVERLAPPEDWINDOW,FALSE,0,dpi);
+    return {r.right-r.left,r.bottom-r.top};
+}
+static void applyWindowMode(HWND hwnd){
+    if(!hwnd || (fullscreen==pcOptions::borderless && (fullscreen || windowedWidth==pcOptions::width)))return;
+    MONITORINFO mi{sizeof mi};
+    if(!GetMonitorInfo(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&mi))return;
+    constexpr UINT flags=SWP_NOACTIVATE|SWP_NOZORDER;
+    if(fullscreen!=pcOptions::borderless){
+        dx.disableGeneration();
+        fullscreen=pcOptions::borderless;
+        LONG style=IsWindowVisible(hwnd)?WS_VISIBLE:0;
+        if(fullscreen){
+            GetWindowPlacement(hwnd,&normalPlacement);
+            const auto r=mi.rcMonitor;
+            SetWindowLongPtr(hwnd,GWL_STYLE,WS_POPUP|style);
+            SetWindowPos(hwnd,nullptr,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_FRAMECHANGED|flags);
+        }else{
+            SetWindowLongPtr(hwnd,GWL_STYLE,WS_OVERLAPPEDWINDOW|style);
+            SetWindowPlacement(hwnd,&normalPlacement);
+            SetWindowPos(hwnd,nullptr,0,0,0,0,flags|SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE);
+        }
+        historyReset=true;
+        report("Window borderless=%d",fullscreen);
+    }
+    if(!fullscreen && windowedWidth!=pcOptions::width){
+        const auto r=mi.rcWork;
+        SIZE size=windowSize(r.right-r.left,r.bottom-r.top,GetDpiForWindow(hwnd));
+        if(!IsZoomed(hwnd) && !IsIconic(hwnd)){
+            RECT old{};GetWindowRect(hwnd,&old);
+            LONG x=clamp((old.left+old.right-size.cx)/2,r.left,max(r.left,r.right-size.cx));
+            LONG y=clamp((old.top+old.bottom-size.cy)/2,r.top,max(r.top,r.bottom-size.cy));
+            SetWindowPos(hwnd,nullptr,x,y,size.cx,size.cy,flags);
+        }
+    }
+}
+static LRESULT CALLBACK windowProc(HWND h,UINT message,WPARAM key,LPARAM data){
+    if(starting){
+        if(message==WM_PAINT){
+            PAINTSTRUCT paint{};
+            auto dc=BeginPaint(h,&paint);
+            RECT area{};GetClientRect(h,&area);
+            FillRect(dc,&area,(HBRUSH)GetStockObject(BLACK_BRUSH));
+            SetTextColor(dc,RGB(220,220,220));SetBkMode(dc,TRANSPARENT);
+            SelectObject(dc,GetStockObject(DEFAULT_GUI_FONT));
+            DrawTextW(dc,L"Gangstar West Coast Hustle   /   Direct3D 12 ...",-1,&area,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
+#ifdef WCH_WITH_SDK
+            area.bottom-=24;
+            DrawTextW(dc,L"NVIDIA RTX\u2122   /   NVIDIA DLSS and NVIDIA Reflex   /   AMD FSR 3   /   Intel XeSS",
+                      -1,&area,DT_CENTER|DT_BOTTOM|DT_SINGLELINE);
+#endif
+            EndPaint(h,&paint);
+            return 0;
+        }
+        if(message==WM_CLOSE){closing=true;ShowWindow(h,SW_HIDE);return 0;}
+        if(message==WM_SETCURSOR && LOWORD(data)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_APPSTARTING));return TRUE;}
+        return DefWindowProcW(h,message,key,data);
+    }
+#ifdef WCH_WITH_SDK
+    if(dx.nv.ping && message==dx.nv.ping)dx.nv.mark(sl::PCLMarker::ePCLatencyPing);
+#endif
+    switch(message){
+    case WM_ENTERSIZEMOVE:case WM_SIZE:
+#ifdef WCH_WITH_SDK
+        if(dx.nv.active)dx.nv.enable(false);
+#endif
+        historyReset=true;
+        break;
+    case WM_CLOSE:closing=true;return 0;
+    case WM_KILLFOCUS:case WM_CANCELMODE:pcInput::reset();break;
+    case WM_CAPTURECHANGED:pcInput::endDrag();break;
+    case WM_SETCURSOR:
+        if(pcInput::relative && LOWORD(data)==HTCLIENT){SetCursor(nullptr);return TRUE;}
+        break;
+    case WM_INPUT:pcInput::rawMouse(HRAWINPUT(data));break;
+    case WM_MOUSEWHEEL:
+        if(pcInput::relative || pcInput::game.mode==pcInput::Mode::ui){
+            pcInput::wheel+=GET_WHEEL_DELTA_WPARAM(key);return 0;
+        }
+        break;
+    case WM_SYSKEYDOWN:case WM_SYSKEYUP:
+        if(key==VK_MENU){pcInput::key(VK_MENU,message==WM_SYSKEYDOWN);return 0;}
+        if(message==WM_SYSKEYUP)pcInput::key(U(key),false);
+        break;
+    case WM_KEYUP:pcInput::key(U(key),false);return 0;
+    case WM_KEYDOWN:
+        if(data&(1<<30))return 0;
+        pcInput::key(U(key),true);
+        if(key==VK_ESCAPE && !pcInput::gameStarted)closing=true;
+        if(key==VK_F12)requestShot=true;
+        return 0;
+    case WM_RBUTTONDOWN:case WM_RBUTTONUP:
+        if(pcInput::relative)pcInput::key(VK_RBUTTON,message==WM_RBUTTONDOWN);
+        return 0;
+    case WM_LBUTTONDOWN:case WM_MOUSEMOVE:case WM_LBUTTONUP:{
+        if(pcInput::relative){
+            if(message!=WM_MOUSEMOVE)pcInput::key(VK_LBUTTON,message==WM_LBUTTONDOWN);
+            return 0;
+        }
+        if(message==WM_LBUTTONDOWN){SetCapture(h);pcInput::dragging=true;}
+        if(!pcInput::dragging)break;
+        RECT r;GetClientRect(h,&r);
+        int x=clamp(int(GET_X_LPARAM(data)*1024/max(r.right,1L)),0,1023);
+        int y=clamp(int(GET_Y_LPARAM(data)*600/max(r.bottom,1L)),0,599);
+        pcInput::point(float(x),float(y),message!=WM_LBUTTONUP);
+        if(message==WM_LBUTTONUP){pcInput::dragging=false;ReleaseCapture();}
+        return 0;
+    }
+    }
+    return DefWindowProcW(h,message,key,data);
+}
+static HWND openWindow(bool show){
+    SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    WNDCLASSW wc{};wc.hInstance=GetModuleHandle(nullptr);wc.lpfnWndProc=windowProc;
+    wc.lpszClassName=L"GangstarWCH";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
+    wc.hIcon=LoadIconW(wc.hInstance,MAKEINTRESOURCEW(1));
+    RegisterClassW(&wc);
+    auto size=windowSize(GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN),GetDpiForSystem());
+    auto h=CreateWindowW(wc.lpszClassName,L"Gangstar West Coast Hustle  |  Direct3D 12",WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT,CW_USEDEFAULT,size.cx,size.cy,nullptr,nullptr,wc.hInstance,nullptr);
+    if(!h)fail("Cannot create window %u",GetLastError());
+    RAWINPUTDEVICE mouse{1,2,0,h};
+    pcInput::raw=RegisterRawInputDevices(&mouse,1,sizeof mouse)!=FALSE;
+    if(show)ShowWindow(h,SW_SHOW);
+    return h;
+}
+static void pump(){
+    MSG msg;
+    while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
+}
+#include "intro.h"
+int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
+    wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);
+    gameRoot=fs::path(exe).parent_path();
+    fs::current_path(gameRoot);
+    bool offscreen=false,hidden=false,skipIntro=false,stepClock=false,debug=false,verify=false;
+    set<pcOptions::Setting> overrides;
+    float trafficOverride=0,pedestrianOverride=0;
+    U introFrames=0;
+    U limit=0;set<U> shots;string tag="run",profile="test-user";
+    for(int i=1;i<__argc;i++){
+        string a=__argv[i];
+        auto arg=[&](){return ++i<__argc?__argv[i]:"";};
+        if(a=="--frames"){testing=true;limit=atoi(arg());}
+        if(a=="--verify-files"){testing=true;verify=true;}
+        if(a=="--offscreen")offscreen=true;
+        if(a=="--d3d-debug")debug=true;
+        if(a=="--skip-intro")skipIntro=true;
+        if(a=="--no-smaa"){pcOptions::smaa=false;overrides.insert(pcOptions::aa);}
+        if(a=="--intro-frames")introFrames=atoi(arg());
+        if(a=="--hidden")hidden=true;
+        if(a=="--trace")verbose=true;
+        if(a=="--step")stepClock=true;
+        if(a=="--probe-af")probeAf=true;
+        if(a=="--mute")muted=true;
+        if(a=="--fps"){
+            pcOptions::cap=fpsCap=atoi(arg())==30?30u:defaultFps;
+            overrides.insert(pcOptions::fps);
+        }
+        if(a=="--traffic" || a=="--pedestrians"){
+            char* end=nullptr;
+            float v=strtof(arg(),&end);
+            if(*end || !WorldSettings::validDensity(v))return 1;
+            if(a=="--traffic")trafficOverride=v;
+            else pedestrianOverride=v;
+        }
+        if(a=="--haze" && !worldSettings.selectHaze(arg()))return 1;
+        if(a=="--af"){
+            string_view value=arg();
+            if(value=="off")value="1";
+            U level;
+            auto [end,err]=from_chars(value.data(),value.data()+value.size(),level);
+            if(err!=errc{} || end!=value.data()+value.size() || !worldSettings.setAnisotropy(level))return 1;
+            overrides.insert(pcOptions::af);
+        }
+        if(a=="--draw-distance"){
+            char* end=nullptr;
+            float v=strtof(arg(),&end);
+            if(*end || !(v>=1.f && v<=12.f))return 1;
+            worldSettings.drawDistance=v;
+            overrides.insert(pcOptions::distance);
+        }
+        if(a=="--profile")profile=basenameG(arg());
+        if(a=="--tag")tag=basenameG(arg());
+        if(a=="--capture")shots.insert(atoi(arg()));
+        if(a=="--script"){
+            ifstream f(arg());U tick;ReplayInput e;
+            while(f>>tick>>e.id>>e.action>>e.x>>e.y)script.emplace(tick,e);
+        }
+    }
+    if((hidden||offscreen||stepClock||probeAf||debug)&&!limit)return 1;
+    logfp=_wfopen((gameRoot/(tag+".log")).c_str(),L"wb");
+    if(!logfp)fail("Cannot write the game log. Extract the ZIP into a writable folder first.");
+    try{
+        gameFiles::prepare();
+        if(verify){fclose(logfp);return 0;}
+        userdata=testing?gameRoot/"tests"/profile:gameRoot/"userdata";
+        fs::create_directories(userdata);
+    }catch(const fs::filesystem_error& e){fail("Cannot access game files: %s",e.what());}
+    pcOptions::load(overrides);
+    if(trafficOverride)worldSettings.traffic=trafficOverride;
+    if(pedestrianOverride)worldSettings.pedestrians=pedestrianOverride;
+    population::stockPoolComparison=testing && trafficOverride==1 && pedestrianOverride==1;
+    if(stepClock){stepHz=fpsCap?fpsCap:defaultFps;fpsCap=0;}
+    if(!offscreen)window=openWindow(!hidden);
+    applyWindowMode(window);
+    timeBeginPeriod(1);
+    dx.init(window,limit,debug,pump);
+    starting=false;
+    if(closing){dx.shutdown(tag);timeEndPeriod(1);fclose(logfp);return 0;}
+    audio::init();
+    if(!skipIntro && (!testing||introFrames) && SUCCEEDED(MFStartup(MF_VERSION))){
+        intro::play(tag,introFrames);
+        MFShutdown();
+    }
+    if(fpsCap)SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
+    startTime=now();dx.begin();boot();
+    FILE* csv=_wfopen((gameRoot/(tag+".csv")).c_str(),L"wb");
+    if(!csv)fail("Unable to create timing log");
+    fputs("frame,end_ms,interval_ms,work_ms,scene_draws,scene_triangles,draws,triangles,heap_mb,capture,present_interval_ms,present_call_ms,driving",csv);
+    if(testing)fputs(",game_dt_ms,world_ms,physics_steps,body_x,body_y,traffic,pedestrians,parked,prisoners,camera_mode,view_yaw,player_target,radio_on,radio_station,radio_volume",csv);
+    fputc('\n',csv);
+    double last=now(),origin=last,lastPresent=last,previousBegin=last;deadline=last;
+    report("fps cap=%u simulated clock=%d ES extension probe=%d trace=%d step Hz=%u",fpsCap,stepClock,probeAf,verbose,stepHz);
+    for(frame=0;!closing&&(!limit||frame<limit);++frame){
+        double begin=now();
+        double dt=stepHz?1.0/stepHz:begin-previousBegin;
+        previousBegin=begin;
+        if(frame){
+            U top=pcInput::topState();
+            dx.begin(top && w(top)==0x498098 && w(pcInput::menuState)==5);
+        }
+        const bool vehicle=inVehicle();
+        if(vehicle!=driving){
+            driving=vehicle;
+            report("Vehicle mode %d",driving);
+        }
+        pcInput::begin();
+        pump();
+        auto [start,stop]=script.equal_range(frame);
+        for(auto it=start;it!=stop;++it){
+            auto e=it->second;
+            if(e.id==-1)pcInput::key(e.x,e.action!=0);
+            else if(e.id==-2)pcInput::motion(e.x,e.y);
+            else if(e.id==-3)pcInput::wheel+=e.x;
+            else if(testing && e.id==-4){
+                if(!worldSettings.setAnisotropy(e.x))fail("Invalid replay AF level %d",e.x);
+                report("D3D12 scene AF=%ux (replay)",worldSettings.anisotropy());
+            }
+            else if(e.id>=0)pcInput::point(float(e.x),float(e.y),e.action!=0);
+        }
+        if(pcInput::pressed[VK_F11])pcOptions::toggleFullscreen();
+        pcInput::update(float(dt));
+        const U previousWorldTime=w(worldTime);
+        callG(GameRenderer_nativeRender,{jenv,clazz});
+        pcInput::end();
+        if((stepHz?stepHz:fpsCap)==60 && w(worldTime)!=previousWorldTime)stabilizePhysics();
+        string capture=tag+"-"+to_string(frame)+".bmp";
+        bool shot=shots.count(frame)||requestShot;requestShot=false;
+        dx.finish(shot?capture.c_str():nullptr);
+        applyWindowMode(window);
+        double end=now();
+        fprintf(csv,"%u,%.4f,%.4f,%.4f,%u,%u,%u,%u,%u,%d,%.4f,%.4f,%d",frame,(end-origin)*1000,(end-last)*1000,(end-begin-pacedWait)*1000,
+            sceneDraws,sceneTriangles,draws,triangles,heapEnd>>20,shot,(dx.presentStart-lastPresent)*1000,(dx.presentEnd-dx.presentStart)*1000,driving);
+        if(testing)logGameTime(csv);
+        fputc('\n',csv);
+        lastPresent=dx.presentStart;
+        last=end;
+        if(frame%60==0||shot){report("scene=%u/%u total=%u/%u heap=%uMB work=%.2fms",sceneDraws,sceneTriangles,draws,triangles,heapEnd>>20,(end-begin-pacedWait)*1000);fflush(csv);}
+
+    }
+    pcInput::reset();
+    dx.shutdown(tag);audio::finish();
+    report("Draw distance scale=%.9g applied frames=%u",worldSettings.drawDistance,viewDistance::applied);
+    const auto& haze=worldSettings.effectiveHaze();
+    report("Distance haze %.2f preset=%s start=%.0f softness=%.0f halfDistance=%.0f",
+        haze.curve.opacity,haze.key.data(),haze.curve.start,haze.curve.softness,haze.curve.halfDistance);
+    if(verbose)es::saveStats(gameRoot/(tag+"-gl.csv"));
+    report("complete frames=%u textures=%u pipelines=%zu unsupported=%u",frame,textures,dx.states.size(),gpuErrors);
+    fclose(csv);fclose(logfp);logfp=nullptr;
+    if(window)DestroyWindow(window);timeEndPeriod(1);
+    return 0;
+}

@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+# Keep the upstream bytes intact. Build.ps1 checks the decoder's SHA-256.
+/third_party/** -text !eol
