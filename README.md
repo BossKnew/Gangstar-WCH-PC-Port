@@ -14,11 +14,10 @@
 
 ## ✨ Highlights
 
-This unofficial compatibility layer runs **Gangstar: West Coast Hustle HD 3.1.2** on Windows using your own Android game files.
+This unofficial compatibility layer supports the Android version of **Gangstar: West Coast Hustle HD 3.1.2**.
 
 - Play at **up to 4K and 60 FPS** with adjustable draw distance, traffic and pedestrian density.
 - Choose **DLSS, FSR 3 or XeSS** for upscaling and frame generation on supported hardware.
-- Switch between **nine languages**, including Simplified Chinese and Traditional Chinese.
 - Keep your **saves and settings** in the game folder.
 
 <a name="requirements"></a>
@@ -33,8 +32,8 @@ The portable ZIP includes the graphics runtimes. No Python, compiler or SDK inst
 ## 📦 Installation
 
 1. Extract the entire Windows x64 ZIP from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) into a writable folder. Leave the DLLs beside `GangstarWCH.exe`.
-2. Put **one unmodified 3.1.2 APK** in `GameFiles`. Its name does not matter.
-3. Copy the contents of the matching data pack into `GameFiles\Data`. You should see `newmenu_mahesh123.swf` and `intro.mp4` directly inside it.
+2. Place a single APK in `GameFiles`. Its filename does not matter.
+3. Copy all extracted data files directly into `GameFiles\Data`.
 4. Run `GangstarWCH.exe`. The first launch prepares the PC menu and language resources locally. Keep the APK and data files in place for future launches.
 
 ```text
@@ -51,7 +50,11 @@ The supported APK has the SHA-256 digest `163054b339abdb685ce43c2f71cf5b6c6a4898
 
 ## 🌐 Languages
 
-In **Options → General**, move left once from English for Traditional Chinese (繁體中文) or twice for Simplified Chinese (简体中文). Click **OK** to save.
+The **default source build** supports the game's seven original languages — English, French, German, Spanish, Italian, Japanese and Brazilian Portuguese.
+
+The **Release build** adds **Simplified Chinese (简体中文)** and **Traditional Chinese (繁體中文)**, bringing the total to nine.
+
+Select your language under **Options → General** and click **OK** to save.
 
 ## 💾 Saves and settings
 
@@ -73,11 +76,11 @@ The game can rebuild `cache`. Screenshots, `run.log`, `run.csv` and other diagno
 | Look, aim, attack | Move mouse, hold right mouse, left mouse or Space |
 | Switch weapon / adjust scope | Wheel, or Q outside the scope |
 | Enter or leave a vehicle | F |
-| Interact with HUD or radio | Hold Alt and click or drag |
+| Use the minimap or adjust the radio's power, station and volume | Hold Alt and click or drag |
 | Open map, skip, confirm | Tab, Backspace, Enter |
 | Toggle borderless fullscreen, save BMP | F11, F12 |
 
-Right-click aiming prioritizes nearby visible targets in the center of the screen. Hold Alt to use the radio's power, station and volume controls or click the minimap. Close the window to exit.
+Right-click aiming prioritizes nearby visible targets in the center of the screen. Close the window to exit.
 
 ## 🖥️ Display and graphics
 
@@ -102,7 +105,7 @@ python -m venv .venv
 .\bin\GangstarWCH.exe
 ```
 
-The default source build works with native rendering and the original seven languages. Supply the three graphics SDKs in a single directory and pass `-SdkRoot` to enable their providers. Use each SDK's official distribution and retain its notices.
+The default build uses native rendering. To enable the optional graphics providers, place the three official SDKs in one directory, retain their notices and pass `-SdkRoot` to the build script.
 
 ```text
 sdk/
@@ -128,7 +131,7 @@ The translator targets the original 3.1.2 ARM library. The Windows host uses Dir
 
 **The [MIT License](LICENSE) applies only to the original compatibility layer code written by this project's contributors.** This includes our Windows host, translation tools and platform adapters.
 
-The game remains the property of its respective rights holders. The MIT license grants no rights to the APK, data pack, original game code, translated x64 game instructions, game icon, artwork, fonts or localized game text. Players must supply their own authorized APK and data pack.
+The game remains the property of its respective rights holders. The MIT license grants no rights to the APK, data pack, original game code, translated x64 game instructions, game icon, artwork, fonts or localized game text.
 
 Third-party libraries, graphics SDKs and runtime binaries retain their own licenses. See [Third-party notices](THIRD_PARTY_NOTICES.md) for component-specific terms. The portable ZIP includes the project license in `LICENSE` and third-party notices in `licenses/`.
 
