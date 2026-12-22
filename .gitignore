@@ -22,6 +22,7 @@
 !/tools/*.py
 !/docs/
 /docs/*
+!/docs/icon.png
 !/docs/player-guide.txt
 !/localization/
 /localization/*

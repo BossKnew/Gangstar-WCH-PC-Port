@@ -1,13 +1,41 @@
-# Gangstar WCH for Windows x64
+<div align="center">
 
-An unofficial compatibility layer for **Gangstar West Coast Hustle HD 3.1.2**. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. Supply your own authorized Android APK and extracted data pack. Keep both in place after installation.
+<img src="docs/icon.png" alt="Gangstar: West Coast Hustle icon" width="120" height="120">
 
-## Play the portable build
+# Gangstar: West Coast Hustle for PC
 
-1. Extract the whole Windows x64 release ZIP into a writable folder. Leave the DLLs beside `GangstarWCH.exe`.
+**Play the Android classic on Windows with a mouse and keyboard.**
+
+[![Release – View all](https://img.shields.io/badge/release-View%20all-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases)
+[![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
+[![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
+
+</div>
+
+## ✨ Highlights
+
+This unofficial compatibility layer runs **Gangstar: West Coast Hustle HD 3.1.2** on Windows using your own Android game files.
+
+- Play at **up to 4K and 60 FPS** with adjustable draw distance, traffic and pedestrian density.
+- Choose **DLSS, FSR 3 or XeSS** for upscaling and frame generation on supported hardware.
+- Switch between **nine languages**, including Simplified Chinese and Traditional Chinese.
+- Keep your **saves and settings** in the game folder.
+
+<a name="requirements"></a>
+
+## 💻 System requirements
+
+- Windows 10 or 11 (x64) and a Direct3D 12 capable GPU.
+- Your own authorized, unmodified **3.1.2 APK** and the matching **extracted data pack**. An unopened OBB archive will not work.
+
+The portable ZIP includes the graphics runtimes. No Python, compiler or SDK installation is required to play.
+
+## 📦 Installation
+
+1. Extract the entire Windows x64 ZIP from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) into a writable folder. Leave the DLLs beside `GangstarWCH.exe`.
 2. Put **one unmodified 3.1.2 APK** in `GameFiles`. Its name does not matter.
 3. Copy the contents of the matching data pack into `GameFiles\Data`. You should see `newmenu_mahesh123.swf` and `intro.mp4` directly inside it.
-4. Run `GangstarWCH.exe`. The first launch prepares the PC menu and language resources locally.
+4. Run `GangstarWCH.exe`. The first launch prepares the PC menu and language resources locally. Keep the APK and data files in place for future launches.
 
 ```text
 GangstarWCH.exe
@@ -19,13 +47,25 @@ GameFiles/
     ...all remaining data files...
 ```
 
-The release targets Windows 10/11 x64 and a Direct3D 12 GPU. It includes the Windows runtimes for DLSS, FSR 3 and XeSS. You can play without installing a compiler or Python. The APK SHA-256 for this release is `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`. An unopened OBB archive will not work. Keep the extracted files together.
+The supported APK has the SHA-256 digest `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`. Run `GangstarWCH.exe --verify-files` to check the APK and prepare resources without launching the renderer.
 
-**Languages.** The full release includes Simplified and Traditional Chinese alongside the original seven languages. In **Options → General**, move left once from English for Traditional Chinese or twice for Simplified Chinese. Click **OK** to save.
+## 🌐 Languages
 
-**Save data.** Back up `userdata` next to the EXE before upgrading. `Gangstar2.sav` contains progress, `Gangstar2.preferences` holds in-game preferences and `pc-settings.ini` holds display and graphics settings. The game saves at checkpoints. The `cache` directory can be rebuilt. Screenshots and `run.log`, `run.csv` and diagnostic files stay in the game folder. Use `--verify-files` to check the APK and prepare resources without launching the renderer.
+In **Options → General**, move left once from English for Traditional Chinese (繁體中文) or twice for Simplified Chinese (简体中文). Click **OK** to save.
 
-## Controls
+## 💾 Saves and settings
+
+The game saves at checkpoints. Back up the `userdata` folder beside the EXE before upgrading.
+
+| File | Contents |
+| --- | --- |
+| `Gangstar2.sav` | Game progress |
+| `Gangstar2.preferences` | Language and in-game preferences |
+| `pc-settings.ini` | Display and graphics settings |
+
+The game can rebuild `cache`. Screenshots, `run.log`, `run.csv` and other diagnostics stay in the game folder.
+
+## 🎮 Controls
 
 | Action | Control |
 | --- | --- |
@@ -39,19 +79,19 @@ The release targets Windows 10/11 x64 and a Direct3D 12 GPU. It includes the Win
 
 Right-click aiming prioritizes nearby visible targets in the center of the screen. Hold Alt to use the radio's power, station and volume controls or click the minimap. Close the window to exit.
 
-## Display and graphics
+## 🖥️ Display and graphics
 
 | Menu | Choices and defaults |
 | --- | --- |
 | Display | 720p, 1080p, **1440p**, 2160p. Windowed by default, VSync off, **60 FPS** or 30 FPS. |
 | Graphics | **SMAA High**, **16× AF**, **6× draw distance**, **2× traffic and pedestrians**. Each can be reduced to stock behavior. |
-| Advanced | Super resolution and frame generation start off. Select a supported backend independently for each. Quality defaults to Quality, multiplier to 2×. |
+| Advanced | Super resolution and frame generation start off. Choose a supported provider for each. The default preset is **Quality** with a **2×** frame multiplier. |
 
 The FPS cap controls the base render rate. Interpolated frames do not advance the game clock. Available features depend on the GPU, driver and Windows configuration. The HUD stays at output resolution. Selecting an upscaler locks the AA setting until you turn upscaling off.
 
 Temporary overrides include `--fps 30`, `--draw-distance 1` through `12`, `--traffic 1` through `4`, `--pedestrians 1` through `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute` and `--trace`.
 
-## Build from source
+## 🛠️ Build from source
 
 Use x64 Visual Studio C++ tools with C++20 and a Windows SDK containing `fxc.exe` and `rc.exe`. Python 3.12 is tested. Put your APK and extracted data under `GameFiles` at the repository root using the same layout as above. For existing developer workspaces, the sibling `GangstarWCH-Android` directory and `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder are also recognized.
 
@@ -80,11 +120,11 @@ Use `-Python` to select a specific interpreter. Use `-HostOnly` after a full bui
 
 To rebuild the optional Chinese packs, maintainers need the private translation sheets in `localization/strings` and `localization/strings-TW` and the font collection at `sdk/Fonts/SourceHanSans.ttc`. Run `.\Build.ps1 -SdkRoot .\sdk -RebuildChinese`. These inputs stay outside Git.
 
-## Compatibility
+## 🧩 Compatibility
 
-The translator targets the original 3.1.2 ARM library. At startup the Windows host checks the APK and reconstructs the game image in memory. Android store, billing, analytics and web integrations are offline. Full story progression and all GPU combinations remain unverified.
+The translator targets the original 3.1.2 ARM library. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. At startup it checks the APK and reconstructs the game image in memory. Android store, billing, analytics and web integrations are offline. Full story progression and all GPU combinations remain unverified.
 
-## License
+## ⚖️ License
 
 **The [MIT License](LICENSE) applies only to the original compatibility layer code written by this project's contributors.** This includes our Windows host, translation tools and platform adapters.
 
