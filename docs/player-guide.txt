@@ -60,6 +60,11 @@ Backspace          Skip                 Enter           Confirm
 E                  Enter a shop on foot at its yellow marker
 F11                Borderless window    F12             Save a BMP screenshot
 
+Hold the right mouse button to aim and release it to unlock. On foot, the
+left mouse button or Space can also lock onto a nearby enemy. The lock stays
+on when you stop attacking or move the mouse. Press and release the right
+button to unlock.
+
 Options > Display controls resolution, VSync, fullscreen and the 30/60 FPS cap.
 Graphics controls SMAA, anisotropic filtering, draw distance and NPC density.
 Advanced offers supported upscalers and frame generation. Availability varies

@@ -315,7 +315,6 @@ static void stopAim(){
         else if(game.mode==Mode::ui && p==playerAddress() && valid(p,0x220) &&
                 valid(lock,12) && w(lock+8) && w(lock+4) && w(lock+4)==w(p+0x128))
             callG(0x2ea4c5,{p,0,0}); // Tutorial suspended this player's aim.
-        w(aimedPlayer)=0;
     }
     if(aimMode==Mode::scope && game.mode==Mode::scope)exitScope();
     aimMode=Mode::ui;
@@ -342,7 +341,6 @@ static void aim(){
                 aimMode=Mode::scope;
                 return;
             }
-            if(w(game.manager+0x10)==1)takeOverLock();
             w(aimedPlayer)=game.player;
         }
         aimMode=game.mode;
@@ -438,9 +436,6 @@ static void processInput(float dt){
     }
     bool held=down[VK_LBUTTON] || down[VK_SPACE];
     bool startFire=pressed[VK_LBUTTON] || pressed[VK_SPACE];
-    if(game.mode==Mode::foot && !held && !pressed[VK_RBUTTON] && (dx || dy) &&
-       w(game.manager+0x10)==1 && w(game.player+0x128))
-        unlock();
     if(down[VK_RBUTTON] || pressed[VK_RBUTTON])aim();
     if(aimMode==Mode::scope && game.mode!=Mode::scope)return;
     if(held || startFire || down[VK_RBUTTON])faceView();
@@ -454,6 +449,10 @@ static void processInput(float dt){
 }
 static void update(float dt){
     processInput(dt);
+    // RMB release clears the target immediately. Keep acquireTarget disabled
+    // for the rest of this burst, including a punch queued before release.
+    bool midAttack=game.mode==Mode::foot && (firing || queuedPunch);
+    if(aimMode!=Mode::foot && !midAttack)w(aimedPlayer)=0;
     zoom.update(dt,aimMode==Mode::foot || aimMode==Mode::car);
 }
 static void end(){

@@ -198,9 +198,16 @@ static void exitScope(){
         zoom.start(lens);
 }
 
+static bool punchInProgress(U player){
+    // A hit can interrupt a punch without clearing its flag. Character::punch
+    // accepts another attack once the player returns to either idle stance.
+    constexpr U combatIdle=0x59,unarmedIdle=0xa5;
+    U animation=w(player+0xa0);
+    return (w(player+0x110)&0x10000000) && animation!=combatIdle && animation!=unarmedIdle;
+}
 static void beginAttack(U type,U now){
     U p=game.player,ctrl=game.ctrl;
-    if(!type && (w(p+0x110)&0x10000000)){
+    if(!type && punchInProgress(p)){
         // Let the current punch finish before starting the buffered punch.
         queuedPunch=true;
         return;
@@ -228,7 +235,7 @@ static void stopFiring(bool cancel=false){
 }
 static void fire(bool pressed,bool held,bool carAiming){
     U p=game.player;
-    if(game.mode==Mode::foot && queuedPunch && !(w(p+0x110)&0x10000000)){
+    if(game.mode==Mode::foot && queuedPunch && !punchInProgress(p)){
         queuedPunch=false;
         if(!weaponType())beginAttack(0,gameClock());
     }
@@ -247,7 +254,8 @@ static void fire(bool pressed,bool held,bool carAiming){
             if(first)callG(0x31822d,{game.ctrl});
         }else{
             U type=weaponType();
-            if(first){
+            // A release and a new press can both arrive between frames.
+            if(first || (!type && pressed)){
                 w(p+0x14c)=gameClock();
                 if(type==8 || type==10){enterScope();return;}
                 if(type==9)callG(0x2dc15d,{p+4,bits(1.f)}); // Character::ready
@@ -386,9 +394,13 @@ static U sightTarget(){
     return best;
 }
 static void aimOnFoot(){
+    // An attack can put the native LockCamera on a nearby NPC. Keep that
+    // target until RMB release, even if it moves outside the mouse sight.
+    U current=w(game.player+0x128);
+    if(current && w(game.manager+0x10)==1)return;
     // _SetTarget's last argument controls camera switching. Keep the
     // follow camera, and notify the actor and marker only on changes.
-    U target=sightTarget(),current=w(game.player+0x128);
+    U target=sightTarget();
     if(target!=current)
         callG(0x2ea4c5,{game.player,target,0});
 }
@@ -400,18 +412,16 @@ static void aimFromCar(){
 }
 static void unlock(){
     if(ram[game.player+0x186])w(game.ctrl+0x18)=0;
-    // A native LockCamera returns to FollowCamera even with this flag off.
-    callG(0x2ea4c5,{game.player,0,0});
-}
-static void takeOverLock(){
-    // Hip fire can already be tracking an actor when RMB goes down. Use
-    // the displayed heading, including a partially blended lock camera.
+    // On release, carry the displayed heading from LockCamera back to
+    // FollowCamera, including a partially blended transition.
     U m=game.manager,c=w(m+0x14);
+    bool fromLockCamera=w(m+0x10)==1;
     bool blending=mouseLook::number(m+0x54)<1.f;
     U pos=blending?m+0x48:c+4,at=blending?m+0x7c:c+0x10;
     float x=mouseLook::number(pos)-mouseLook::number(at);
     float y=mouseLook::number(pos+4)-mouseLook::number(at+4);
-    unlock();
+    callG(0x2ea4c5,{game.player,0,0});
+    if(!fromLockCamera)return;
     c=w(m+0x14);
     if(w(m+0x10)!=0 || c!=w(m+0x18) || !valid(c,0x40))return;
     float radius=hypotf(mouseLook::number(c+4)-mouseLook::number(c+0x10),

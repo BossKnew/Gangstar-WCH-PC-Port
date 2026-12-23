@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版版本号](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版版本号](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -81,7 +81,11 @@
 | 打开地图 / 跳过 / 确认 | Tab / 退格键 / Enter |
 | 切换无边框全屏 / 保存 BMP 截图 | F11 / F12 |
 
-瞄准时优先锁定靠近屏幕中央、距离较近且未被遮挡的目标。关闭窗口即可退出游戏。
+按住鼠标右键瞄准，优先锁定屏幕中央附近、距离较近且未被遮挡的目标。松开右键即可解除锁定。
+
+步行时，左键或空格键攻击也可能自动锁定近处的敌人。松开攻击键或移动鼠标后，锁定仍会保留。要解锁，按下再松开右键即可。
+
+关闭窗口即可退出游戏。
 
 ## 🖥️ 显示与图形
 

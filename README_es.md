@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -81,7 +81,11 @@ Las capturas y los registros (`run.log`, `run.csv`) se guardan en la carpeta del
 | Abrir el mapa / omitir / confirmar | Tab / Retroceso / Enter |
 | Alternar pantalla completa sin bordes / guardar una captura BMP | F11 / F12 |
 
-La asistencia de apuntado prioriza los objetivos cercanos y visibles en el centro de la pantalla. Para salir, cierra la ventana.
+Mantén presionado el botón derecho para apuntar y suéltalo para dejar de fijar el objetivo. La asistencia de apuntado prioriza los objetivos cercanos y visibles en el centro de la pantalla.
+
+Al atacar a pie con el botón izquierdo o la barra espaciadora, también puedes fijar automáticamente a un enemigo cercano. El objetivo sigue fijado al soltar el botón de ataque o mover el mouse. Para cancelar la fijación, presiona y suelta el botón derecho.
+
+Para salir, cierra la ventana.
 
 ## 🖥️ Pantalla y gráficos
 

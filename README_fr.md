@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sur Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Version PC](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -81,7 +81,11 @@ Les captures d’écran et les journaux (`run.log` et `run.csv`) restent dans le
 | Ouvrir la carte / passer une séquence / confirmer | Tab / Retour arrière / Entrée |
 | Plein écran sans bordures / capture d’écran au format BMP | F11 / F12 |
 
-L’aide à la visée privilégie les cibles proches et visibles près du centre de l’écran. Pour quitter le jeu, fermez la fenêtre.
+Maintenez le bouton droit de la souris enfoncé pour viser et relâchez-le pour déverrouiller la cible. L’aide à la visée privilégie les cibles proches et visibles près du centre de l’écran.
+
+À pied, attaquer avec le bouton gauche ou la barre d’espace peut aussi verrouiller un ennemi proche. La cible reste verrouillée quand vous relâchez la commande d’attaque ou déplacez la souris. Pour la déverrouiller, appuyez sur le bouton droit puis relâchez-le.
+
+Pour quitter le jeu, fermez la fenêtre.
 
 ## 🖥️ Affichage et graphismes
 

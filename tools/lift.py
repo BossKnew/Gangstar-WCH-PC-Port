@@ -44,7 +44,7 @@ objects = {n:0x500000+0x1000*i for i,n in enumerate(
 spawnThreshold = 0x506000
 # Nonzero only while the player fires from a vehicle with manual aim held.
 aimedVehicle = 0x507300
-# PlayerTest owning the mouse sight while aiming on foot.
+# PlayerTest under manual aim control through the end of the current attack.
 aimedPlayer = 0x507304
 languageCount = 0x507308
 # Application::_Draw, after beginScene2D has flushed the last world batch.
@@ -436,7 +436,7 @@ def thumb(x):
             return
         if pc==0x2ece8a:
             # PlayerTest::attack calls acquireTarget even on repeated shots.
-            # With RMB held an empty sight must stay empty through the shot.
+            # An empty sight or a released lock stays clear through the burst.
             assert target==0x2eb3dc and half(pc+4)==0x1c28
             addr(R[0],MEM,disp=aimedPlayer,op=0x3b)
             branch(pc+4,4)

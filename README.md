@@ -6,7 +6,7 @@
 
 **Play the classic game on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC version](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -81,7 +81,11 @@ Screenshots and logs (`run.log`, `run.csv`) stay in the game folder. The game ca
 | Map / skip / confirm | Tab / Backspace / Enter |
 | Borderless fullscreen / BMP screenshot | F11 / F12 |
 
-Aim assist favors nearby visible targets in the center of the screen. Close the window to quit.
+Hold the right mouse button to aim and release it to unlock. Aim assist favors nearby visible targets in the center of the screen.
+
+On foot, attacking with the left mouse button or Space can also lock onto a nearby enemy. The lock stays on when you stop attacking or move the mouse. Press and release the right button to unlock.
+
+Close the window to quit.
 
 ## 🖥️ Display and graphics
 

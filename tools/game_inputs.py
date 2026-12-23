@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 # PC build number. The Android data and APK still target version 3.1.2.
-PC_VERSION = '1.1.1'
+PC_VERSION = '1.1.2'
 ANDROID = ROOT / 'GameFiles'
 if not ANDROID.is_dir():
     ANDROID = ROOT.parent / 'GangstarWCH-Android'

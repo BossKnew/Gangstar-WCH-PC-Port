@@ -6,7 +6,7 @@
 
 **あの名作を Windows で。マウスとキーボードで遊ぼう。**
 
-[![PC 版のバージョン](https://img.shields.io/badge/release-v1.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版のバージョン](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![対応環境 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![ライセンス – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -81,7 +81,11 @@
 | マップを開く / スキップ / 決定 | Tab / Backspace / Enter |
 | ボーダーレス全画面表示の切り替え / BMP 形式でスクリーンショットを保存 | F11 / F12 |
 
-照準アシストは、画面中央付近に見えている近距離のターゲットを優先します。ゲームを終了するにはウィンドウを閉じてください。
+マウスの右ボタンを押し続けると照準を合わせ、離すとロックオンを解除します。照準アシストは、画面中央付近に見えている近距離のターゲットを優先します。
+
+徒歩時は左ボタンやスペースキーで攻撃したときも、近くの敵に自動でロックオンすることがあります。攻撃ボタンを離したりマウスを動かしたりしてもロックは続きます。解除するには右ボタンを押してから離してください。
+
+ゲームを終了するにはウィンドウを閉じてください。
 
 ## 🖥️ 画面とグラフィックス
 
