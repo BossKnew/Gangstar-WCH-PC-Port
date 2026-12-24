@@ -1,6 +1,5 @@
 #pragma once
-// The Android movie player is outside the game renderer. Decode the supplied
-// MP4 with Media Foundation and feed its frames into the same D3D12 queue.
+// Start the supplied MP4 without waiting for the game's graphics device.
 namespace intro {
 using Reader=ComPtr<IMFSourceReader>;
 static Reader open(bool video){
@@ -60,63 +59,83 @@ static IXAudio2SourceVoice* soundtrack(vector<B>& bytes){
     }
     return v;
 }
-static void show(es::Texture& texture,B* image,U width,U height){
-    using es::Vertex;
-    texture.image(0,0,0,width,height,GL_RGBA,GL_UNSIGNED_BYTE,0,false,image);
-    auto* cmd=dx.list.Get();
-    Pipeline p{};p.write=0;p.cull=1;
-    cmd->SetPipelineState(dx.pipeline(p));
-    D3D12_RECT area{0,0,LONG(renderSize.width),LONG(renderSize.height)};
-    D3D12_VIEWPORT viewport{0,0,float(renderSize.width),float(renderSize.height),0,1};
-    cmd->RSSetViewports(1,&viewport);cmd->RSSetScissorRects(1,&area);
-    dx.useTexture(0,texture.view,27);dx.useTexture(1,0,0);
-    es::Constants cb;cb.opts[0]=GL_REPLACE;
-    Q ca,va;memcpy(dx.upload(sizeof cb,256,&ca),&cb,sizeof cb);
-    cmd->SetGraphicsRootConstantBufferView(0,ca);
-    Vertex v[4]={};
-    for(U i=0;i<4;i++){
-        v[i].xyz[0]=(i&1)?1.f:-1.f;v[i].xyz[1]=(i&2)?-1.f:1.f;
-        v[i].uv[0]=float(i&1);v[i].uv[1]=float(i>>1);
-        v[i].color=~0u;
+// Media Foundation's RGB32 buffers are already Windows DIB pixels. Paint
+// them on the window thread until the first DXGI Present takes over the HWND.
+struct Movie {
+    Reader reader;
+    IXAudio2SourceVoice* voice=nullptr;
+    vector<B> audioData,picture,pending;
+    BITMAPINFO bitmap{};
+    U width=0,height=0,frames=0;
+    double origin=0,due=0;
+    bool startedMF=false,canSkip=false,skip=false;
+    static constexpr DWORD stream=MF_SOURCE_READER_FIRST_VIDEO_STREAM;
+
+    bool start(){
+        startedMF=SUCCEEDED(MFStartup(MF_VERSION));
+        if(!startedMF)return false;
+        reader=open(true);if(!reader)return false;
+        ComPtr<IMFMediaType> type;
+        if(FAILED(reader->GetCurrentMediaType(stream,&type)) ||
+           FAILED(MFGetAttributeSize(type.Get(),MF_MT_FRAME_SIZE,&width,&height)) ||
+           !width || !height)return false;
+        LONG stride=LONG(MFGetAttributeUINT32(type.Get(),MF_MT_DEFAULT_STRIDE,width*4));
+        if(abs(int64_t(stride))!=int64_t(width)*4)return false;
+        bitmap.bmiHeader={sizeof(BITMAPINFOHEADER),LONG(width),stride<0?LONG(height):-LONG(height),1,32,BI_RGB};
+        voice=soundtrack(audioData);
+        report("MP4 %ux%u PCM bytes=%zu",width,height,audioData.size());
+        return true;
     }
-    memcpy(dx.upload(sizeof v,16,&va),v,sizeof v);
-    D3D12_VERTEX_BUFFER_VIEW vb{va,sizeof v,sizeof(Vertex)};
-    cmd->IASetVertexBuffers(0,1,&vb);cmd->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLESTRIP);
-    cmd->DrawInstanced(4,1,0,0);
-}
-static void play(const string& tag,U maxVideoFrames){
-    Reader reader=open(true);if(!reader)return;
-    constexpr DWORD stream=MF_SOURCE_READER_FIRST_VIDEO_STREAM;
-    ComPtr<IMFMediaType> type;
-    U width=0,height=0;
-    if(FAILED(reader->GetCurrentMediaType(stream,&type)) ||
-        FAILED(MFGetAttributeSize(type.Get(),MF_MT_FRAME_SIZE,&width,&height)))return;
-    vector<B> bytes,audioData;
-    IXAudio2SourceVoice* voice=soundtrack(audioData);
-    report("MP4 %ux%u PCM bytes=%zu",width,height,audioData.size());
-    es::Texture picture;
-    U frames=0,cap=fpsCap;fpsCap=0;introActive=true;
-    double start=0;
-    LONGLONG pts=0;
-    bool inverted=int(MFGetAttributeUINT32(type.Get(),MF_MT_DEFAULT_STRIDE,width*4))<0;
-    while(!closing && (!maxVideoFrames||frames<maxVideoFrames)){
-        bytes.clear();
-        if(!next(reader,stream,bytes,pts) || bytes.size()<width*height*4)break;
-        if(!frames){start=now();if(voice)voice->Start();}
-        for(U i=0;i<width*height*4;i+=4){swap(bytes[i],bytes[i+2]);bytes[i+3]=255;}
-        if(inverted)for(U y=0;y<height/2;y++)swap_ranges(bytes.begin()+y*width*4,bytes.begin()+(y+1)*width*4,bytes.begin()+(height-1-y)*width*4);
-        double target=start+double(pts)/1.e7;
-        do{pump();if(pcInput::introSkip||closing||now()>=target)break;Sleep(1);}while(true);
-        if(pcInput::introSkip||closing)break;
-        dx.begin();show(picture,bytes.data(),width,height);
-        string capture=tag+"-intro.bmp";
-        dx.finish(maxVideoFrames&&frames+1==maxVideoFrames?capture.c_str():nullptr);
-        ++frames;
+    void paint(HDC dc,int w,int h)const{
+        if(w<=0 || h<=0)return;
+        if(picture.empty()){
+            RECT area{0,0,w,h};
+            FillRect(dc,&area,(HBRUSH)GetStockObject(BLACK_BRUSH));
+        }else{
+            SetStretchBltMode(dc,HALFTONE);
+            SetBrushOrgEx(dc,0,0,nullptr);
+            StretchDIBits(dc,0,0,w,h,0,0,width,height,picture.data(),&bitmap,DIB_RGB_COLORS,SRCCOPY);
+        }
     }
-    dx.wait(dx.serial);if(voice)voice->DestroyVoice();
-    if(picture.view)dx.freeIds.push_back(picture.view);
-    report("MP4 presented %u frames",frames);
-    introActive=false;fpsCap=cap;pcInput::reset();pcInput::introSkip=false;
-    historyReset=true;
-}
+    // Exercise the same scaling and orientation in hidden/offscreen replays.
+    void capture(const string& tag)const{
+        U w=pcOptions::width,h=pcOptions::height();
+        BITMAPINFO info{};info.bmiHeader={sizeof(BITMAPINFOHEADER),LONG(w),-LONG(h),1,32,BI_RGB};
+        HDC dc=CreateCompatibleDC(nullptr);
+        void* pixels=nullptr;
+        auto dib=CreateDIBSection(dc,&info,DIB_RGB_COLORS,&pixels,nullptr,0);
+        if(!dc || !dib)fail("Cannot create intro capture bitmap");
+        auto old=SelectObject(dc,dib);
+        paint(dc,w,h);GdiFlush();
+        saveBitmap((tag+"-intro.bmp").c_str(),w,h,pixels);
+        SelectObject(dc,old);DeleteObject(dib);DeleteDC(dc);
+    }
+    // Keep the visible frame stable for WM_PAINT while waiting for the next PTS.
+    bool step(HWND hwnd,U limit,const string& tag,double launchTime){
+        if(pending.empty()){
+            LONGLONG pts=0;
+            if(!next(reader,stream,pending,pts) || pending.size()<Q(width)*height*4)return false;
+            if(!frames){
+                origin=now();
+                if(voice)voice->Start();
+            }
+            due=origin+double(pts)/1.e7;
+        }
+        if(now()<due){Sleep(1);return true;}
+        picture.swap(pending);pending.clear();
+        if(hwnd && !frames)ShowWindow(hwnd,SW_SHOW);
+        if(hwnd && IsWindowVisible(hwnd) && !IsIconic(hwnd))
+            RedrawWindow(hwnd,nullptr,nullptr,RDW_INVALIDATE|RDW_UPDATENOW);
+        if(!frames)report("MP4 first frame %.1f ms",1000*(now()-launchTime));
+        if(++frames==limit){capture(tag);return false;}
+        return true;
+    }
+    void stop(){
+        canSkip=false;
+        if(voice){voice->DestroyVoice();voice=nullptr;}
+        if(reader)report("MP4 presented %u frames (%s)",frames,skip?"skipped":closing?"closed":"ended");
+        reader.Reset();
+        if(startedMF){MFShutdown();startedMF=false;}
+    }
+};
 }

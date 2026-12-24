@@ -105,12 +105,6 @@ MRT psMotion(V2P input){
     o.aux=float4(clamp(velocity,-abs(pixels.xy)*2,abs(pixels.xy)*2),0,1);
     return o;
 }
-MRT psHud(V2P input){
-    MRT o;o.color=psMain(input);
-    float a=jitterBias.w>0?o.color.a:1;
-    o.aux=a.xxxx;
-    return o;
-}
 struct Full {float4 pos:SV_Position;float2 uv:TEXCOORD0;};
 Full vsFull(uint index:SV_VertexID){
     Full o;o.uv=float2((index<<1)&2,index&2);

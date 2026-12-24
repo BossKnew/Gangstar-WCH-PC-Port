@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,7 @@
 ## ✨ Características principales
 
 - Juega en resoluciones de hasta **4K a 60 FPS**. Ajusta la distancia de dibujado y la cantidad de vehículos y peatones.
-- En equipos compatibles, elige **DLSS, FSR 3 o XeSS** por separado para el reescalado y la generación de fotogramas.
+- En equipos compatibles, elige **FSR 3 o XeSS** por separado para el reescalado y la generación de fotogramas.
 - La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
 
 <a name="requirements"></a>
@@ -120,11 +120,10 @@ python -m venv .venv
 <details>
 <summary>SDK de gráficos y opciones de compilación</summary>
 
-De forma predeterminada, el juego se renderiza a resolución nativa. Para habilitar el reescalado y la generación de fotogramas, coloca los tres SDK oficiales con sus avisos de licencia en estas carpetas y ejecuta `.\Build.ps1 -SdkRoot .\sdk`.
+De forma predeterminada, el juego se renderiza a resolución nativa. Para habilitar el reescalado y la generación de fotogramas, coloca los dos SDK oficiales con sus avisos de licencia en estas carpetas y ejecuta `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
-  Streamline-SDK-v2.14.16/
   FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
@@ -132,7 +131,7 @@ sdk/
 - `-Python` permite elegir el intérprete.
 - Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
 - `-RebuildLanguages` usa las traducciones privadas de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
-- `-Release` requiere los tres SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
+- `-Release` requiere los dos SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
 
 También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.
 

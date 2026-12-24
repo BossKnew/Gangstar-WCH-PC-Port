@@ -24,21 +24,23 @@ static void capture(const CPU& c){
     U base=w(sp+4),stride=w(sp+0x2c),at=w(sp+0x3c)-base;
     U cw=w(sp+0x104),ch=w(sp+0x100);
     // texture_cache::reset reserves one region record per 16 x 16 tile.
-    U area=w(cache+0xc)*256;
-    if(!stride || !base || !area || at>=area || at%stride+cw>stride ||
-       at/stride+ch>area/stride)return;
+    const Q area=Q(w(cache+0xc))*256;
+    if(!stride || !base || base+area>(Q(1)<<32) || at>=area)return;
+    const U rows=U(area)/stride;
+    if(cw>stride-at%stride || ch>rows-at/stride)return;
     auto& a=atlases[cache];
-    if(a.width!=stride || a.height!=area/stride)a={};
-    a.address=base;a.width=stride;a.height=area/stride;a.library=w(slot);
+    if(a.width!=stride || a.height!=rows)a={};
+    a.address=base;a.width=stride;a.height=rows;a.library=w(slot);
     auto& g=a.cells[at];
     g.cellW=cw;g.cellH=ch;g.width=w(slot+0x50);g.height=w(slot+0x4c);
     g.border=c.r[8];g.flags=w(slot+0x7c);g.dirty=true;
     g.points.clear();g.tags.clear();g.ends.clear();
     U counts=w(slot+0x6c),n=counts>>16,contours=counts&65535;
     // Leave bitmap-only faces or an unfamiliar filter on the stock mask.
+    const Q padding=Q(g.border)*2;
     if(!g.width || !g.height || !n || !contours || contours>n ||
        !w(slot+0x70) || !w(slot+0x74) || !w(slot+0x78)
-       || g.width+2*g.border>=cw || g.height+2*g.border>=ch
+       || g.width+padding>=cw || g.height+padding>=ch
        || (!g.border && (c.r[9] || w(sp+12))))return;
     U points=w(slot+0x70);
     int left=int(w(slot+0x64)),bottom=int(w(slot+0x68))-int(g.height);
@@ -61,14 +63,15 @@ static bool raster(const Glyph& g,U library,U scale,B* dst,U pitch){
     // texture pointer ordering and can change scene batching.
     constexpr U outline=0x600000,limit=0x800000;
     U bitmap=outline+24,points=outline+48,ends=points+8*n,tags=ends+nc*2,mask=tags+n;
-    if(mask+Q(width)*height>limit)return false;
+    const size_t maskBytes=size_t(width)*height;
+    if(mask+maskBytes>limit)return false;
     w(outline)=(n<<16)|nc;w(outline+4)=points;w(outline+8)=tags;
     w(outline+12)=ends;w(outline+16)=g.flags;
     for(U i=0;i<n*2;++i)w(points+i*4)=U(g.points[i])*scale;
     memcpy(ptr(tags),g.tags.data(),n);memcpy(ptr(ends),g.ends.data(),2*nc);
     w(bitmap)=height;w(bitmap+4)=width;w(bitmap+8)=width;w(bitmap+12)=mask;
     w(bitmap+16)=256|(2<<16);w(bitmap+20)=0; // 256 levels, FT_PIXEL_MODE_GRAY
-    memset(ptr(mask),0,width*height);
+    memset(ptr(mask),0,maskBytes);
     U error=callG(0x34d6c1,{library,outline,bitmap}); // FT_Outline_Get_Bitmap
     if(!error){
         for(U y=0;y<height;++y)
@@ -80,8 +83,8 @@ static bool raster(const Glyph& g,U library,U scale,B* dst,U pitch){
 // Combine square and cross dilations for an octagonal join. The extra blank
 // row/column on each side also guards the first and last SIMD reads.
 static void stroke(B* dst,U pitch,U width,U height,U radius){
-    U stride=((width+15)&~15u)+2;
-    vector<B> a(stride*(height+2)),b(a.size());
+    const size_t stride=((size_t(width)+15)&~size_t(15))+2;
+    vector<B> a(stride*(size_t(height)+2)),b(a.size());
     for(U y=0;y<height;++y)memcpy(a.data()+(y+1)*stride+1,dst+y*pitch,width);
     U diagonalSteps=U(lround(radius*(sqrt(2.)-1.)));
     auto load=[](const B* p){return _mm_loadu_si128((const __m128i*)p);};
@@ -104,9 +107,13 @@ static void stroke(B* dst,U pitch,U width,U height,U radius){
 
 struct Rect {U x,y,right,bottom;};
 static Rect render(Atlas& a,U scale){
-    U pitch=a.width*scale,h=a.height*scale;
+    // Captured cells fit the atlas. Bound both axes before scaling their offsets.
+    const size_t width=size_t(a.width)*scale,height=size_t(a.height)*scale;
+    if(!width || !height || max(width,height)>D3D12_REQ_TEXTURE2D_U_OR_V_DIMENSION)
+        fail("Invalid font atlas %zux%zu",width,height);
+    const U pitch=U(width),h=U(height);
     bool rebuild=a.scale!=scale;
-    if(rebuild){a.alpha=vector<B>(pitch*h);a.scale=scale;}
+    if(rebuild){a.alpha=vector<B>(width*height);a.scale=scale;}
     Rect r=rebuild?Rect{0,0,pitch,h}:Rect{pitch,h,0,0};
     U count=0,outlined=0,fallback=0;
     for(auto& [at,g]:a.cells){

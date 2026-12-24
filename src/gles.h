@@ -33,13 +33,19 @@ static map<U,vector<B>> vbos;
 struct Array {
     U size=4,type=GL_FLOAT,stride=0,address=0,vbo=0;
     bool enabled=false;
-    U bytes()const{return type==GL_FLOAT||type==0x140c?4:type==GL_SHORT||type==GL_UNSIGNED_SHORT?2:1;}
-    U pitch()const{return stride?stride:bytes()*size;}
+    size_t bytes()const{return type==GL_FLOAT||type==0x140c?4:type==GL_SHORT||type==GL_UNSIGNED_SHORT?2:1;}
+    size_t pitch()const{return stride?stride:bytes()*size;}
     const B* data(U hi)const{
         if(!enabled)return nullptr;
-        if(!vbo)return ptr(address);
+        if(!size || size>4)fail("Vertex component count %u",size);
+        // Keep the range check and the per-vertex offsets in host address width.
+        const size_t end=address+hi*pitch()+bytes()*size;
+        if(!vbo){
+            if(end>(Q(1)<<32))fail("Vertex array exceeds guest address space");
+            return ptr(address);
+        }
         auto& buf=vbos[vbo];
-        if(Q(address)+hi*pitch()+bytes()*size>buf.size())fail("VBO %u range %u/%zu",vbo,hi,buf.size());
+        if(end>buf.size())fail("VBO %u range %u/%zu",vbo,hi,buf.size());
         return buf.data()+address;
     }
     void read(float* dest,const B* p,U i,U n,bool normalize=false)const{
@@ -83,8 +89,9 @@ struct Texture {
         dx.barrier(tex,D3D12_RESOURCE_STATE_COPY_DEST,D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE);
     }
     void uploadGlyphs(U cache,glyphs::Atlas& a){
-        U scale=fontScale(),pitch=a.width*scale,h=a.height*scale;
+        U scale=fontScale();
         auto rect=glyphs::render(a,scale);
+        U pitch=a.width*scale,h=a.height*scale;
         if(glyphScale!=scale || glyphCache!=cache){
             retire();
             glyphScale=scale;glyphCache=cache;
@@ -192,6 +199,7 @@ static void saveStats(const fs::path& p){
 static void draw(U mode,U first,U count,U indexType,U indices){
     if(!count || !pos.enabled)return;
     if(count>2000000)fail("Index count %u",count);
+    if(!indexType && first>UINT32_MAX-count)fail("Vertex range %u + %u",first,count);
     Pipeline p=pipeState;
     if(!cap[GL_BLEND]){p.src=1;p.dst=0;}
     if(!cap[GL_CULL_FACE])p.cull=1;
@@ -238,9 +246,11 @@ static void draw(U mode,U first,U count,U indexType,U indices){
     if(!vp)fail("Null vertex array");
     p.packedCity=packedCityLayout();
     const U stride=p.packedCity?cityStride:sizeof(Vertex);
-    auto* stream=dx.upload(num*stride,16,&va);
+    const size_t vertexBytes=size_t(num)*stride;
+    if(vertexBytes>Renderer::uploadBytes)fail("Vertex upload too large: %zu",vertexBytes);
+    auto* stream=dx.upload(U(vertexBytes),16,&va);
     if(p.packedCity){
-        memcpy(stream,vp+lo*stride,num*stride);
+        memcpy(stream,vp+size_t(lo)*stride,vertexBytes);
     }else for(U i=lo;i<=hi;i++){
         Vertex v{};v.color=rgbaColor;
         pos.read(v.xyz,vp,i,3);
@@ -309,8 +319,6 @@ static void draw(U mode,U first,U count,U indexType,U indices){
                 h.motion({pos.vbo,pos.address,lo,num,bound[0],count},constants.model.m,uploaded->previousClip);
             }
         }
-    }else if(dx.hud && dx.tagUI()){
-        p.aux=3;uploaded->jitterBias[3]=cap[GL_BLEND]?1.f:0.f;
     }
     if(fogEnd!=constants.fog[1])uploaded->fog[1]=fogEnd;
     if(verbose){
@@ -331,7 +339,7 @@ static void draw(U mode,U first,U count,U indexType,U indices){
     cmd->RSSetViewports(1,&screen);cmd->RSSetScissorRects(1,&rect);
     cmd->SetPipelineState(dx.pipeline(p));cmd->OMSetStencilRef(ref);
     cmd->SetGraphicsRootConstantBufferView(0,ca);
-    D3D12_VERTEX_BUFFER_VIEW vb{va,num*stride,stride};
+    D3D12_VERTEX_BUFFER_VIEW vb{va,U(vertexBytes),stride};
     D3D12_INDEX_BUFFER_VIEW ib{ia,n*(shortIndices?2u:4u),shortIndices?DXGI_FORMAT_R16_UINT:DXGI_FORMAT_R32_UINT};
     cmd->IASetPrimitiveTopology(topology);cmd->IASetVertexBuffers(0,1,&vb);cmd->IASetIndexBuffer(&ib);
     cmd->DrawIndexedInstanced(n,1,0,-int(lo),0);

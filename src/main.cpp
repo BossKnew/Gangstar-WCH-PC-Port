@@ -1,7 +1,9 @@
 #include "platform.h"
 #include "gles.h"
 #include "audio.h"
+#include "intro.h"
 #include <charconv>
+#include <future>
 
 struct ReplayInput {int id,action,x,y;};
 static multimap<U,ReplayInput> script;
@@ -9,7 +11,7 @@ static bool fullscreen=false,requestShot=false;
 static WINDOWPLACEMENT normalPlacement{sizeof(WINDOWPLACEMENT)};
 static U windowedWidth;
 static HWND window=nullptr;
-static bool starting=true;
+static intro::Movie* startup;
 static bool driving=false;
 // Application singleton and GS3DStuff::lastTime in libsanangeles.so 3.1.2.
 static constexpr U gameApp=0x4a38d8, worldTime=0x4a3b7c;
@@ -65,7 +67,7 @@ static void logGameTime(FILE* csv){
 static void logPresentation(FILE* csv){
     U generated=0;
 #ifdef WCH_WITH_SDK
-    generated=dx.nv.generated+dx.amd.generated.load()+dx.xe.generated;
+    generated=dx.amd.generated.load()+dx.xe.generated;
 #endif
     fprintf(csv,",%u,%u,",dx.prepared,generated);
     UINT submitted=0;
@@ -117,35 +119,35 @@ static void applyWindowMode(HWND hwnd){
     }
 }
 static LRESULT CALLBACK windowProc(HWND h,UINT message,WPARAM key,LPARAM data){
-    if(starting){
+    if(startup){
         if(message==WM_PAINT){
             PAINTSTRUCT paint{};
             auto dc=BeginPaint(h,&paint);
             RECT area{};GetClientRect(h,&area);
-            FillRect(dc,&area,(HBRUSH)GetStockObject(BLACK_BRUSH));
-            SetTextColor(dc,RGB(220,220,220));SetBkMode(dc,TRANSPARENT);
-            SelectObject(dc,GetStockObject(DEFAULT_GUI_FONT));
-            DrawTextW(dc,L"Gangstar West Coast Hustle   /   Direct3D 12 ...",-1,&area,DT_CENTER|DT_VCENTER|DT_SINGLELINE);
-#ifdef WCH_WITH_SDK
-            area.bottom-=24;
-            DrawTextW(dc,L"NVIDIA RTX\u2122   /   NVIDIA DLSS and NVIDIA Reflex   /   AMD FSR 3   /   Intel XeSS",
-                      -1,&area,DT_CENTER|DT_BOTTOM|DT_SINGLELINE);
-#endif
+            startup->paint(dc,area.right,area.bottom);
             EndPaint(h,&paint);
             return 0;
         }
-        if(message==WM_CLOSE){closing=true;ShowWindow(h,SW_HIDE);return 0;}
-        if(message==WM_SETCURSOR && LOWORD(data)==HTCLIENT){SetCursor(LoadCursor(nullptr,IDC_APPSTARTING));return TRUE;}
+        if(message==WM_SIZE)InvalidateRect(h,nullptr,FALSE);
+        const bool press=message==WM_KEYDOWN && !(data&(1<<30));
+        if(message==WM_CLOSE || (press && key==VK_ESCAPE)){
+            closing=true;ShowWindow(h,SW_HIDE);return 0;
+        }
+        // A held key, a drag, or a click during loading must never carry
+        // through to the skip gate or to the game's initial menu.
+        if(message==WM_LBUTTONDOWN || (press && (key==VK_RETURN || key==VK_BACK ||
+           key==VK_SPACE || key=='F' || key=='E' || key==VK_TAB))){
+            if(startup->canSkip)startup->skip=true;
+            else if(verbose)report("Intro input ignored during startup");
+            return 0;
+        }
+        if(message==WM_SETCURSOR && LOWORD(data)==HTCLIENT){
+            SetCursor(LoadCursor(nullptr,startup->canSkip?IDC_ARROW:IDC_APPSTARTING));return TRUE;
+        }
         return DefWindowProcW(h,message,key,data);
     }
-#ifdef WCH_WITH_SDK
-    if(dx.nv.ping && message==dx.nv.ping)dx.nv.mark(sl::PCLMarker::ePCLatencyPing);
-#endif
     switch(message){
     case WM_ENTERSIZEMOVE:case WM_SIZE:
-#ifdef WCH_WITH_SDK
-        if(dx.nv.active)dx.nv.enable(false);
-#endif
         historyReset=true;
         break;
     case WM_CLOSE:closing=true;return 0;
@@ -191,7 +193,7 @@ static LRESULT CALLBACK windowProc(HWND h,UINT message,WPARAM key,LPARAM data){
     }
     return DefWindowProcW(h,message,key,data);
 }
-static HWND openWindow(bool show){
+static HWND openWindow(){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     WNDCLASSW wc{};wc.hInstance=GetModuleHandle(nullptr);wc.lpfnWndProc=windowProc;
     wc.lpszClassName=L"GangstarWCH";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
@@ -203,15 +205,62 @@ static HWND openWindow(bool show){
     if(!h)fail("Cannot create window %u",GetLastError());
     RAWINPUTDEVICE mouse{1,2,0,h};
     pcInput::raw=RegisterRawInputDevices(&mouse,1,sizeof mouse)!=FALSE;
-    if(show)ShowWindow(h,SW_SHOW);
     return h;
 }
 static void pump(){
     MSG msg;
     while(PeekMessageW(&msg,nullptr,0,0,PM_REMOVE)){TranslateMessage(&msg);DispatchMessageW(&msg);}
 }
-#include "intro.h"
+static void startGame(bool offscreen,bool hidden,bool debug,U limit,bool playIntro,U introFrames,
+                      const string& tag,double launchTime){
+    intro::Movie movie;
+    startup=&movie;
+    if(!offscreen)window=openWindow();
+    applyWindowMode(window);
+    // Reveal the window with its first movie frame. A borderless launch
+    // saved the placement while hidden, so F11 must restore it visibly.
+    HWND display=hidden?nullptr:window;
+    if(display && fullscreen)normalPlacement.showCmd=SW_SHOWNORMAL;
+    // Keep dispatching window messages even without a movie: creating a
+    // DXGI swap chain on the graphics worker can call into the window thread.
+    auto graphics=async(launch::async,[limit,debug]{dx.init(window,limit,debug);});
+    audio::init();
+    auto sounds=async(launch::async,audio::loadClips);
+    bool playing=playIntro && movie.start();
+    if(playIntro && !playing){movie.stop();report("Intro unavailable, continuing startup");}
+    if(display && !playing)ShowWindow(display,SW_SHOW);
+    double readyAt=0;
+    while(!readyAt || playing){
+        pump();
+        if(!readyAt && graphics.wait_for(chrono::milliseconds(0))==future_status::ready &&
+                       sounds.wait_for(chrono::milliseconds(0))==future_status::ready){
+            graphics.get();sounds.get();
+            if(closing)break;
+            // The guest and the first command list stay on the game thread.
+            startTime=now();dx.begin();boot();
+            readyAt=now();
+            report("Startup ready %.1f ms, MP4 frames=%u",1000*(readyAt-launchTime),movie.frames);
+        }
+        if(playing && readyAt && movie.frames && !movie.canSkip){
+            pump(); // discard presses queued during boot
+            movie.canSkip=true;
+            if(display && GetCursor()==LoadCursor(nullptr,IDC_APPSTARTING))
+                SetCursor(LoadCursor(nullptr,IDC_ARROW));
+            report("Intro skip enabled at frame %u",movie.frames);
+        }
+        if(playing && (closing || movie.skip || !movie.step(display,introFrames,tag,launchTime))){
+            movie.stop();playing=false;
+            if(display && !closing && !movie.frames)ShowWindow(display,SW_SHOW);
+        }
+        if(!playing && !readyAt)MsgWaitForMultipleObjects(0,nullptr,FALSE,8,QS_ALLINPUT);
+    }
+    if(playing)movie.stop();
+    // Watching the rest of the movie must not advance the guest's clock.
+    if(readyAt)startTime+=now()-readyAt;
+    startup=nullptr;
+}
 int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
+    double launchTime=now();
     wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);
     gameRoot=fs::path(exe).parent_path();
     fs::current_path(gameRoot);
@@ -284,19 +333,13 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
     if(pedestrianOverride)worldSettings.pedestrians=pedestrianOverride;
     population::stockPoolComparison=testing && trafficOverride==1 && pedestrianOverride==1;
     if(stepClock){stepHz=fpsCap?fpsCap:defaultFps;fpsCap=0;}
-    if(!offscreen)window=openWindow(!hidden);
-    applyWindowMode(window);
     timeBeginPeriod(1);
-    dx.init(window,limit,debug,pump);
-    starting=false;
-    if(closing){dx.shutdown(tag);timeEndPeriod(1);fclose(logfp);return 0;}
-    audio::init();
-    if(!skipIntro && (!testing||introFrames) && SUCCEEDED(MFStartup(MF_VERSION))){
-        intro::play(tag,introFrames);
-        MFShutdown();
+    startGame(offscreen,hidden,debug,limit,!skipIntro && (!testing||introFrames),introFrames,tag,launchTime);
+    if(closing){
+        dx.shutdown(tag);audio::finish();if(window)DestroyWindow(window);
+        timeEndPeriod(1);fclose(logfp);return 0;
     }
     if(fpsCap)SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
-    startTime=now();dx.begin();boot();
     FILE* csv=_wfopen((gameRoot/(tag+".csv")).c_str(),L"wb");
     if(!csv)fail("Unable to create timing log");
     fputs("frame,end_ms,interval_ms,work_ms,scene_draws,scene_triangles,draws,triangles,heap_mb,capture,present_interval_ms,present_call_ms,driving",csv);

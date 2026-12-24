@@ -15,6 +15,9 @@ struct Label {
 #include "pc_text.h"
 }
 enum Setting : U {resolution,vsync,fullscreen,fps,aa,af,distance,density,sr,quality,fg,factor,count};
+// These IDs are persisted in pc-settings.ini. Leave retired ID 1 out of the
+// choices so older profiles fall back to off without changing other settings.
+enum Backend : U { Native=0, FSR=2, XeSS=3 };
 struct Row {
     const wchar_t* key;
     text::Label title;
@@ -29,9 +32,9 @@ static const Row rows[count]={
     {L"Anisotropy",text::af,{1,4,8,16}},
     {L"DrawDistance",text::distance,{1,2,4,6}},
     {L"NPCDensity",text::density,{1,2,3,4}},
-    {L"SuperResolution",text::sr,{0,1,2,3}},
+    {L"SuperResolution",text::sr,{Native,FSR,XeSS}},
     {L"UpscaleQuality",text::quality,{0,1,2}},
-    {L"FrameGeneration",text::fg,{0,1,2,3}},
+    {L"FrameGeneration",text::fg,{Native,FSR,XeSS}},
     {L"FrameMultiplier",text::factor,{2,3,4}}
 };
 static U width=2560,cap=defaultFps;
@@ -45,36 +48,32 @@ struct Advanced {
 };
 static Advanced advanced;
 struct Capabilities {
-    bool sr[4]{true};
-    U maxFactor[4]{},dlssMinimum=0;
-    bool dlssVsync=false;
+    bool sr[XeSS+1]{true};
+    U maxFactor[XeSS+1]{};
 };
 static Capabilities caps;
-static U maxFactor(U backend){
-    return backend==1 && height()<caps.dlssMinimum?0:caps.maxFactor[backend];
-}
 static void validate(){
     if(!caps.sr[advanced.superResolution])advanced.superResolution=0;
-    if(!maxFactor(advanced.generation))advanced.generation=0;
-    if(advanced.generation)advanced.multiplier=min(advanced.multiplier,maxFactor(advanced.generation));
+    U limit=caps.maxFactor[advanced.generation];
+    if(limit<2)advanced.generation=0;
+    else advanced.multiplier=min(advanced.multiplier,limit);
 }
 static bool available(Setting item,U v){
     if(item==sr)return caps.sr[v];
-    if(item==fg)return !v || maxFactor(v)>=2;
-    if(item==factor)return v<=maxFactor(advanced.generation);
+    if(item==fg)return !v || caps.maxFactor[v]>=2;
+    if(item==factor)return v<=caps.maxFactor[advanced.generation];
     return true;
 }
 static bool locked(Setting item){
     if(item==aa)return advanced.superResolution!=0;
     if(item==quality)return !advanced.superResolution;
-    if(item==vsync)return advanced.generation==1 && !caps.dlssVsync;
     auto& list=rows[item].choices;
     return count_if(list.begin(),list.end(),[&](U v){return available(item,v);})<2;
 }
-static bool syncEnabled(){return verticalSync && !locked(vsync);}
 static const char* backendName(U id){
-    static const char* names[]={"","DLSS","FSR 3","XeSS"};
-    return id?names[id]:text::off.get();
+    if(id==FSR)return "FSR 3";
+    if(id==XeSS)return "XeSS";
+    return text::off.get();
 }
 static constexpr U menuManager=0x4a4bbc; // MenuManager::getInstance() static object
 
@@ -104,8 +103,7 @@ static string format(Setting item){
     const auto v=value(item);
     switch(item){
     case resolution:return to_string(width)+"×"+to_string(height());
-    case vsync:return (syncEnabled()?text::on:text::off).get();
-    case fullscreen:return (v?text::on:text::off).get();
+    case vsync:case fullscreen:return (v?text::on:text::off).get();
     case fps:return to_string(cap)+" FPS";
     case aa:if(locked(aa))return backendName(advanced.superResolution);
         return smaa?"SMAA":text::off.get();

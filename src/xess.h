@@ -13,7 +13,6 @@ struct Xe final:Provider {
     ID3D12Device* device{};
     bool active=false,initialized=false;
     U generated=0;
-    Backend backend()const override{return Backend::XeSS;}
     static bool ok(int result,const char* action){
         if(result<0)report("XeSS %s failed code=%d",action,result);
         return result>=0;
@@ -26,13 +25,13 @@ struct Xe final:Provider {
     void probe(ID3D12Device* dev,const DXGI_ADAPTER_DESC1& gpu,bool window){
         device=dev;
         if(loadSdk(L"libxess.dll") && ok(xessD3D12CreateContext(dev,&sr),"SR probe")){
-            pcOptions::caps.sr[3]=true;
+            pcOptions::caps.sr[pcOptions::XeSS]=true;
             shutdown();
         }
         if(!window || !loadSdk(L"libxell.dll") || !loadSdk(L"libxess_fg.dll"))return;
         xefg_swapchain_properties_t p{};
         if(openFG() && ok(xefgSwapChainGetProperties(fg,&p),"FG properties") && p.maxSupportedInterpolations)
-            pcOptions::caps.maxFactor[3]=1+min(gpu.VendorId==0x8086?3u:1u,p.maxSupportedInterpolations);
+            pcOptions::caps.maxFactor[pcOptions::XeSS]=1+min(gpu.VendorId==0x8086?3u:1u,p.maxSupportedInterpolations);
         releaseChain();
     }
     Extent selectSize(Extent out,UINT quality)override{

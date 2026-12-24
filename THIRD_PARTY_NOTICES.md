@@ -25,11 +25,10 @@ The release places the following unmodified Windows x64 runtime libraries next t
 
 | SDK | Components | Terms to review |
 | --- | --- | --- |
-| NVIDIA Streamline 2.14.16 | Interposer, common, DLSS, DLSS-G, Reflex and PCL plugins, plus NGX DLSS and DLSS-G | [Streamline](https://github.com/NVIDIA-RTX/Streamline/blob/main/license.txt) carries MIT terms with component exceptions. The [RTX SDK agreement](https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt) and the separate Reflex SDK agreement govern their respective components. |
 | AMD FidelityFX SDK 2.4.0 | D3D12 loader, upscaler and frame generation | [AMD terms](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/main/docs/license.md) distinguish binaries from listed source exceptions. Include both SDK and kit license files and the third-party notice. |
 | Intel XeSS 3.0.2 | XeSS-SR, XeSS-FG and XeLL | [Intel Simplified Software License](https://github.com/intel/xess/blob/main/LICENSE.txt) and the associated third-party programs notice. |
 
-This software contains source code provided by NVIDIA Corporation. NVIDIA DLSS and NVIDIA Reflex are used by the optional graphics integration. Review the actual SDK versions' notices, attribution, trademark approvals, redistribution conditions and applicable release notifications before publishing binaries. The bundled license files control if upstream links change.
+Review the actual SDK versions' notices, attribution, trademark approvals, redistribution conditions and applicable release notifications before publishing binaries. The bundled license files control if upstream links change.
 
 ## Design references
 

@@ -1,41 +1,30 @@
 #pragma once
-// One owner of interpolation at a time. Intel and AMD receive native DXGI
-// objects. A Streamline SR-only proxy forwards Present to the chosen owner.
+// Only the selected frame generation provider owns the swap chain.
 inline bool Renderer::createChain(const upscale::Config& c){
     if(!hwnd)return true;
     DXGI_SWAP_CHAIN_DESC1 sd{};
     sd.Flags=swapFlags;
     sd.Width=outputSize.width;sd.Height=outputSize.height;sd.Format=rgba;sd.SampleDesc.Count=1;
     sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;sd.BufferCount=buffers;sd.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
-    ComPtr<IDXGIFactory2> owner=factory;
-    auto presentQueue=queue.Get();
 #ifdef WCH_WITH_SDK
-    if(!nv.selectFG(settings.generation==1,c,settings.multiplier))return false;
-    if(settings.generation==2){
+    if(settings.generation==pcOptions::FSR){
         if(!amd.createChain(c,hwnd,factory.Get(),sd,swapchain))return false;
-    }else if(settings.generation==3){
+    }else if(settings.generation==pcOptions::XeSS){
         if(!xe.createChain(c,hwnd,factory.Get(),sd,swapchain,settings.multiplier))return false;
-    }else if(settings.generation==1){
-        if(!nv.proxy(owner))return false;
-        presentQueue=nv.proxyQueue.Get();
-        nv.generation.numBackBuffers=buffers;
     }
 #endif
     if(!swapchain){
         ComPtr<IDXGISwapChain1> chain;
-        HRESULT hr=owner->CreateSwapChainForHwnd(presentQueue,hwnd,&sd,nullptr,nullptr,&chain);
+        HRESULT hr=factory->CreateSwapChainForHwnd(queue.Get(),hwnd,&sd,nullptr,nullptr,&chain);
         if(FAILED(hr)){report("DXGI create swap chain %08x",U(hr));return false;}
         if(FAILED(chain.As(&swapchain)))return false;
     }
-#ifdef WCH_WITH_SDK
-    if(settings.superResolution==1 && settings.generation!=1 && !nv.proxy(swapchain))return false;
-#endif
     factory->MakeWindowAssociation(hwnd,DXGI_MWA_NO_ALT_ENTER);
     return true;
 }
 inline void Renderer::disableGeneration(){
 #ifdef WCH_WITH_SDK
-    nv.enable(false);xe.enable(false);
+    xe.enable(false);
     amd.prepare(nullptr,nullptr);
 #endif
     historyReset=true;
@@ -43,7 +32,7 @@ inline void Renderer::disableGeneration(){
 inline void Renderer::teardown(){
     wait(serial);
 #ifdef WCH_WITH_SDK
-    nv.drain();xe.enable(false);amd.drain();
+    xe.enable(false);amd.drain();
 #endif
     up->shutdown();
     for(auto& image:back)image.Reset();
@@ -56,7 +45,7 @@ inline void Renderer::teardown(){
 #endif
     scene.Reset();depth.Reset();smaa.edges.Reset();smaa.weights.Reset();
     fullScene.Reset();hudDepth.Reset();motion.Reset();depthCopy.Reset();
-    resolved.Reset();hudless.Reset();uiAlpha.Reset();
+    resolved.Reset();hudless.Reset();
     history={};historyReset=true;temporal=false;inputs={};
 }
 inline void Renderer::reject(bool fg){
@@ -74,8 +63,11 @@ inline void Renderer::configure(upscale::Extent size){
     for(;;){
         settings=pcOptions::advanced;
 #ifdef WCH_WITH_SDK
-        upscale::Provider* providers[]={&native,&nv,&amd,&xe};
-        up=providers[settings.superResolution];
+        switch(settings.superResolution){
+        case pcOptions::FSR:up=&amd;break;
+        case pcOptions::XeSS:up=&xe;break;
+        default:up=&native;break;
+        }
 #endif
         internal=up->selectSize(size,settings.qualityMode);
         upscale::Config c{dev.Get(),queue.Get(),internal,size,rgba,DXGI_FORMAT_R32_FLOAT};
@@ -88,7 +80,7 @@ inline void Renderer::configure(upscale::Extent size){
         reject(settings.generation!=0);teardown();
     }
     smaa.enabled=pcOptions::smaa && !settings.superResolution;
-    mipBias=log2f(float(internal.width)/size.width)-(settings.superResolution==2?1.f:0.f);
+    mipBias=log2f(float(internal.width)/size.width)-(settings.superResolution==pcOptions::FSR?1.f:0.f);
     createTargets();
     report("D3D12 resize render=%ux%u output=%ux%u SR=%u quality=%u FG=%u factor=%u",
         internal.width,internal.height,size.width,size.height,settings.superResolution,
@@ -122,7 +114,6 @@ inline void Renderer::createTemporalTargets(D3D12_RESOURCE_DESC rt,D3D12_DEPTH_S
     if(settings.generation){
         rt.Format=rgba;rt.Flags=D3D12_RESOURCE_FLAG_NONE;
         hudless=resource(rt,read);
-        if(settings.generation==1)makeRT(uiAlpha,uiRT,DXGI_FORMAT_R8_UNORM,read);
     }
 }
 inline void Renderer::fullscreenPass(ID3D12PipelineState* state,U input,D3D12_CPU_DESCRIPTOR_HANDLE dest,upscale::Extent size){
@@ -157,11 +148,6 @@ inline void Renderer::composeTemporal(bool beforeHud){
     f.camera=history.camera;f.nearPlane=f.camera.nearPlane;f.farPlane=f.camera.farPlane;
     f.verticalFovRadians=f.camera.fov;f.jitterPixels[0]=history.jitter[0];f.jitterPixels[1]=history.jitter[1];
     bool ready=beforeHud && sceneDraws && history.valid && f.temporalReady();
-#ifdef WCH_WITH_SDK
-    if(ready && (settings.superResolution==1 || settings.generation==1) && !nv.common(f)){
-        reject(settings.superResolution!=1);ready=false;
-    }
-#endif
     if(settings.superResolution){
         barrier(scene.Get(),rt,read);
         bool success=ready && up->evaluate(f);
@@ -195,14 +181,12 @@ inline void Renderer::composeTemporal(bool beforeHud){
 }
 #ifdef WCH_WITH_SDK
 inline void Renderer::prepareGeneration(){
-    if(tagUI())barrier(uiAlpha.Get(),D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE);
     if(!settings.generation)return;
     if(!interpolate){disableGeneration();return;}
     bool success=false;
     switch(settings.generation){
-    case 1:success=nv.prepare(inputs,hudless.Get(),uiAlpha.Get());break;
-    case 2:success=amd.prepare(&inputs,hudless.Get());break;
-    case 3:success=xe.prepare(inputs,hudless.Get());break;
+    case pcOptions::FSR:success=amd.prepare(&inputs,hudless.Get());break;
+    case pcOptions::XeSS:success=xe.prepare(inputs,hudless.Get());break;
     }
     if(success)++prepared;
     else{reject(true);disableGeneration();}

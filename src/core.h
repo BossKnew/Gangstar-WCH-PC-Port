@@ -55,7 +55,6 @@ static constexpr U jenv=0x510000, clazz=0x511000, stackTop=0x7fff0000, stopVA=0x
 static B *ram;
 static const B **jumpTable;
 static U frame, draws, triangles, textures, gpuErrors;
-static bool introActive;
 static constexpr U defaultFps=60;
 static U fpsCap=defaultFps,stepHz=0;
 static bool verbose,closing,muted,testing,probeAf;
@@ -69,13 +68,26 @@ static inline double now(){
 }
 static void report(const char* fmt,...){
     va_list args;va_start(args,fmt);
-    if(logfp){fprintf(logfp,"[%u] ",frame);vfprintf(logfp,fmt,args);fputc('\n',logfp);fflush(logfp);}
+    if(logfp){
+        // Keep records intact while the startup workers share the log.
+        _lock_file(logfp);
+        fprintf(logfp,"[%u] ",frame);vfprintf(logfp,fmt,args);fputc('\n',logfp);fflush(logfp);
+        _unlock_file(logfp);
+    }
     va_end(args);
 }
 template<class... Args> [[noreturn]] static void fail(const char* fmt, Args... args) {
     char s[1024];snprintf(s,sizeof s,fmt,args...);report("FATAL %s",s);
     if(!testing) MessageBoxA(0,s,"Gangstar WCH",MB_ICONERROR);
     ExitProcess(2);
+}
+static void saveBitmap(const char* name,U width,U height,const void* bgra){
+    FILE* fp=_wfopen((gameRoot/name).c_str(),L"wb");if(!fp)fail("Cannot create %s",name);
+    U bytes=width*height*4;
+    BITMAPFILEHEADER bf{0x4d42,bytes+54,0,0,54};
+    BITMAPINFOHEADER bi{40,LONG(width),-LONG(height),1,32};
+    fwrite(&bf,1,14,fp);fwrite(&bi,1,40,fp);
+    fwrite(bgra,1,bytes,fp);fclose(fp);
 }
 #include "runtime.h"
 static char* str(U p){return p?(char*)(ram+p):nullptr;}

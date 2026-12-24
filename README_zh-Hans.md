@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版版本号](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版版本号](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,7 @@
 ## ✨ 主要特色
 
 - 最高支持 **4K 分辨率和 60 FPS**，可调节绘制距离、车流量和行人密度。
-- 硬件支持时，可为超分辨率和帧生成分别选择 **DLSS、FSR 3 或 XeSS**。
+- 硬件支持时，可为超分辨率和帧生成分别选择 **FSR 3 或 XeSS**。
 - 便携版已附带图形运行库，游玩时无需安装开发工具。
 
 <a name="requirements"></a>
@@ -120,11 +120,10 @@ python -m venv .venv
 <details>
 <summary>图形 SDK 与构建选项</summary>
 
-默认构建使用原生分辨率渲染。要启用超分辨率和帧生成，请按以下目录结构放置三个官方 SDK，保留各自的许可声明，然后运行 `.\Build.ps1 -SdkRoot .\sdk`。
+默认构建使用原生分辨率渲染。要启用超分辨率和帧生成，请按以下目录结构放置两个官方 SDK，保留各自的许可声明，然后运行 `.\Build.ps1 -SdkRoot .\sdk`。
 
 ```text
 sdk/
-  Streamline-SDK-v2.14.16/
   FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
@@ -132,7 +131,7 @@ sdk/
 - `-Python` 用于指定解释器。
 - `-HostOnly` 适用于完整构建后仅修改了 C++ 宿主程序的情况。修改转译器后需要重新完整构建。
 - `-RebuildLanguages` 会读取 `localization/` 下的五套非公开翻译表（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`），以及 SDK 根目录 `Fonts/` 下的 `SourceHanSans.ttc` 和 `Rubik-VariableFont_wght.ttf`。`-RebuildChinese` 可单独重建简繁中文。
-- `-Release` 需要三个 SDK 和五套本地语言包。脚本会校验语言包，并在 `Release` 目录生成 12 语版 ZIP。
+- `-Release` 需要两个 SDK 和五套本地语言包。脚本会校验语言包，并在 `Release` 目录生成 12 语版 ZIP。
 
 如果 `../GangstarWCH-Android` 下已有 APK 和 `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` 数据目录，可沿用该目录结构。
 

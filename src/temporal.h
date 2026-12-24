@@ -55,8 +55,6 @@ struct TemporalHistory {
         camera.view=v;camera.projection=p;
         camera.nearPlane=n;camera.farPlane=f;camera.fov=2*atanf(1.f/p._22);
         XMStoreFloat4x4(&camera.inverseView,inv);
-        XMStoreFloat4x4(&camera.clipToPrevious,reset?XMMatrixIdentity():
-            XMMatrixInverse(nullptr,proj)*inv*XMLoadFloat4x4(&lastVP));
         XMStoreFloat4x4(&lastVP,vp);
         valid=true;return true;
     }

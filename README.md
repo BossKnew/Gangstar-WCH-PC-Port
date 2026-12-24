@@ -6,7 +6,7 @@
 
 **Play the classic game on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC version](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,7 @@
 ## ✨ Highlights
 
 - Play at **up to 4K and 60 FPS** with adjustable draw distance, traffic and pedestrian density.
-- Choose **DLSS, FSR 3 or XeSS** independently for upscaling and frame generation on supported hardware.
+- Choose **FSR 3 or XeSS** independently for upscaling and frame generation on supported hardware.
 - The portable build includes the graphics runtimes. No development tools required.
 
 <a name="requirements"></a>
@@ -124,7 +124,6 @@ The default build renders at native resolution. To enable upscaling and frame ge
 
 ```text
 sdk/
-  Streamline-SDK-v2.14.16/
   FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
@@ -132,7 +131,7 @@ sdk/
 - `-Python` selects the interpreter.
 - Use `-HostOnly` if only the C++ host changed since the last full build. Rebuild everything after translator changes.
 - `-RebuildLanguages` reads the private sheets in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) and the files `SourceHanSans.ttc` and `Rubik-VariableFont_wght.ttf` under `Fonts/` in the SDK root. Use `-RebuildChinese` to regenerate just the Chinese pair.
-- `-Release` requires the three SDKs and all five local packs. It validates the packs and writes the 12-language ZIP to `Release`.
+- `-Release` requires both SDKs and all five local packs. It validates the packs and writes the 12-language ZIP to `Release`.
 
 Existing workspaces can also use `../GangstarWCH-Android` with the APK and the `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder.
 

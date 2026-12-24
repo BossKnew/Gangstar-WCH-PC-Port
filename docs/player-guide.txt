@@ -89,9 +89,7 @@ Game, icon, original fonts, names and related content belong to their rights
 holders. This project is independent of Gameloft. No rights to the original
 game are granted. Do not share game files or the generated cache.
 
-Graphics integration uses NVIDIA RTX™ technologies including NVIDIA DLSS
-and NVIDIA Reflex, AMD FidelityFX Super Resolution and Intel XeSS.
-This software contains source code provided by NVIDIA Corporation.
+Graphics integration uses AMD FidelityFX Super Resolution and Intel XeSS.
 The runtime libraries are supplied for use with this application under their
 respective terms in licenses. Do not redistribute the vendor libraries as
 standalone products. Review the vendor terms before using them.

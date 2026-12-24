@@ -6,7 +6,7 @@
 
 **あの名作を Windows で。マウスとキーボードで遊ぼう。**
 
-[![PC 版のバージョン](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版のバージョン](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![対応環境 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![ライセンス – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,7 @@
 ## ✨ 主な特徴
 
 - **最大 4K・60 FPS** でプレイできます。描画距離や交通量、歩行者の密度も調整できます。
-- 対応する GPU では、アップスケーリングとフレーム生成に使う技術を **DLSS、FSR 3、XeSS** から個別に選べます。
+- 対応する GPU では、アップスケーリングとフレーム生成に使う技術を **FSR 3 と XeSS** から個別に選べます。
 - 配布版にはグラフィックス用のランタイムが同梱されています。プレイに開発ツールは不要です。
 
 <a name="requirements"></a>
@@ -124,7 +124,6 @@ python -m venv .venv
 
 ```text
 sdk/
-  Streamline-SDK-v2.14.16/
   FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
@@ -132,7 +131,7 @@ sdk/
 - `-Python` で使用する Python インタープリターを指定します。
 - `-HostOnly` は、前回のフルビルド以降に C++ 製の Windows ホストだけを変更した場合に使用します。コード変換ツールを変更した場合は、プロジェクト全体をビルドし直してください。
 - `-RebuildLanguages` は `localization/` 内の非公開の翻訳データ（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`）と、SDK ルートの `Fonts/` にある `SourceHanSans.ttc`、`Rubik-VariableFont_wght.ttf` を読み込みます。中国語の簡体字版と繁体字版だけを再生成するには `-RebuildChinese` を使います。
-- `-Release` には 3 種類の SDK と 5 つの追加言語パックが必要です。スクリプトが各パックを検証し、12 言語対応の ZIP を `Release` に出力します。
+- `-Release` には 2 種類の SDK と 5 つの追加言語パックが必要です。スクリプトが各パックを検証し、12 言語対応の ZIP を `Release` に出力します。
 
 すでに `../GangstarWCH-Android` に APK とデータフォルダー `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` がある場合は、その構成を引き続き利用できます。
 

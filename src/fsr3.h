@@ -16,7 +16,6 @@ struct FidelityFX final:Provider {
     Config config{};
     bool generating=false;
     atomic_uint generated{},callbackError{};
-    Backend backend()const override{return Backend::FSR;}
     static bool ok(ffxReturnCode_t r,const char* action){
         if(r)report("FSR 3 %s failed code=%u",action,r);
         return !r;
@@ -47,7 +46,7 @@ struct FidelityFX final:Provider {
         if(FAILED(dev->CheckFeatureSupport(D3D12_FEATURE_SHADER_MODEL,&sm,sizeof sm)) ||
            sm.HighestShaderModel<D3D_SHADER_MODEL_6_2)return;
         srId=findV3(FFX_API_CREATE_CONTEXT_DESC_TYPE_UPSCALE);
-        pcOptions::caps.sr[2]=srId!=0;
+        pcOptions::caps.sr[pcOptions::FSR]=srId!=0;
         if(!window)return;
         fgId=findV3(FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATION);
         chainId=findV3(FFX_API_CREATE_CONTEXT_DESC_TYPE_FRAMEGENERATIONSWAPCHAIN_FOR_HWND_DX12);
@@ -57,7 +56,7 @@ struct FidelityFX final:Provider {
         bool wave32=SUCCEEDED(dev->CheckFeatureSupport(D3D12_FEATURE_D3D12_OPTIONS1,&wave,sizeof wave)) &&
             wave.WaveOps && wave.WaveLaneCountMin<=32;
         if(fgId && chainId && wave32 && (gpu.VendorId!=0x10de || wcsstr(gpu.Description,L"RTX")))
-            pcOptions::caps.maxFactor[2]=2;
+            pcOptions::caps.maxFactor[pcOptions::FSR]=2;
     }
     Extent selectSize(Extent out,UINT quality)override{
         Extent result{};

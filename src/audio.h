@@ -20,6 +20,10 @@ static void init(){
         report("No XAudio2 endpoint");return;
     }
     if(muted)master->SetVolume(0);
+}
+// The intro uses the endpoint immediately. Only the game needs the Ogg bank.
+static void loadClips(){
+    if(!master)return;
     U total=0;
     for(U id=0;id<274;id++){
         char name[40];snprintf(name,sizeof name,"raw_%03u.ogg",id);

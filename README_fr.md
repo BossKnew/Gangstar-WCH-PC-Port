@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sur Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.1.2-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Version PC](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,7 @@
 ## ✨ Points forts
 
 - Jouez jusqu’en **4K à 60 images par seconde**. Réglez la distance d’affichage, la densité du trafic et le nombre de piétons.
-- Sur les cartes graphiques compatibles, choisissez **DLSS, FSR 3 ou XeSS** séparément pour la mise à l’échelle et la génération d’images.
+- Sur les cartes graphiques compatibles, choisissez **FSR 3 ou XeSS** séparément pour la mise à l’échelle et la génération d’images.
 - La version portable inclut les bibliothèques graphiques nécessaires. Vous pouvez jouer sans installer d’outils de développement.
 
 <a name="requirements"></a>
@@ -124,7 +124,6 @@ Par défaut, le jeu utilise la résolution native. Pour activer la mise à l’�
 
 ```text
 sdk/
-  Streamline-SDK-v2.14.16/
   FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
@@ -132,7 +131,7 @@ sdk/
 - `-Python` permet de choisir l’interpréteur.
 - Utilisez `-HostOnly` si vous avez modifié uniquement le programme hôte Windows en C++ depuis la dernière compilation complète. Si vous modifiez le traducteur de code, recompilez tout le projet.
 - `-RebuildLanguages` lit les tables de traduction privées de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) et les polices `SourceHanSans.ttc` et `Rubik-VariableFont_wght.ttf` du dossier `Fonts/` à la racine des SDK. Utilisez `-RebuildChinese` pour régénérer uniquement les deux variantes du chinois.
-- `-Release` nécessite les trois SDK et les cinq packs de langues locaux. Le script vérifie les packs et crée l’archive ZIP en 12 langues dans `Release`.
+- `-Release` nécessite les deux SDK et les cinq packs de langues locaux. Le script vérifie les packs et crée l’archive ZIP en 12 langues dans `Release`.
 
 Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et le dossier de données `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, vous pouvez conserver cette organisation.
 

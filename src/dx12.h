@@ -20,7 +20,6 @@ static HMODULE loadSdk(const wchar_t* name){
 }
 #include "fsr3.h"
 #include "xess.h"
-#include "dlss.h"
 #endif
 static upscale::Extent renderSize{},outputSize{};
 #include "temporal.h"
@@ -42,7 +41,7 @@ struct Arena {
 };
 struct Pipeline {
     bool packedCity=false;
-    U aux=0; // 0 color, 1 motion, 2 preserve motion, 3 HUD opacity
+    U aux=0; // 0 color, 1 motion, 2 preserve motion
     U type=3,src=1,dst=0,mask=15,cull=1,front=1,depth=0,write=1;
     U stencil=0,readMask=255,writeMask=255,op0=0x1e00,op1=0x1e00,op2=0x1e00;
     int bias=0;
@@ -116,11 +115,11 @@ struct Renderer {
     U stampCapacity=0;
     Arena pool[buffers],*arena=nullptr;
     Resource back[buffers],scene,depth;
-    Resource fullScene,hudDepth,motion,depthCopy,resolved,hudless,uiAlpha;
-    static constexpr U fullRT=2*buffers+3,motionRT=fullRT+1,depthRT=fullRT+2,uiRT=fullRT+3;
+    Resource fullScene,hudDepth,motion,depthCopy,resolved,hudless;
+    static constexpr U fullRT=2*buffers+3,motionRT=fullRT+1,depthRT=fullRT+2;
     U depthId=0,sceneId=0,dsvStep=0;
     ComPtr<ID3D12PipelineState> depthPass,restorePass;
-    ComPtr<ID3DBlob> motionPS,hudPS;
+    ComPtr<ID3DBlob> motionPS;
     ComPtr<ID3D12DescriptorHeap> rtv,dsv,srv,samplers;
     U rtvStep=0,srvStep=0,sampStep=0,backId=0;
     ComPtr<ID3D12RootSignature> signature;
@@ -133,7 +132,6 @@ struct Renderer {
     upscale::Native native;
 #ifdef WCH_WITH_SDK
     upscale::FidelityFX amd;
-    upscale::Streamline nv;
     upscale::Xe xe;
 #endif
     upscale::Provider* up=&native;
@@ -144,7 +142,6 @@ struct Renderer {
     bool temporal=false,interpolate=false,needsRefresh=false;
     U evaluated=0,prepared=0;
     float mipBias=0;
-    bool tagUI()const{return temporal && settings.generation==1;}
     bool useFullScene()const{return !temporal && fullScene;}
     bool useHudDepth()const{return hudDepth && (hud || useFullScene());}
     D3D12_CPU_DESCRIPTOR_HANDLE colorHandle(U index)const{
@@ -200,7 +197,7 @@ struct Renderer {
             D3D12_DESCRIPTOR_HEAP_DESC d{type,n,visible?D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE:D3D12_DESCRIPTOR_HEAP_FLAG_NONE};
             DX(dev->CreateDescriptorHeap(&d,IID_PPV_ARGS(&heap)));return dev->GetDescriptorHandleIncrementSize(type);
         };
-        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,uiRT+1,false);
+        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,depthRT+1,false);
         dsvStep=make(dsv,D3D12_DESCRIPTOR_HEAP_TYPE_DSV,2,false);
         srvStep=make(srv,D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,8192,true);
         sampStep=make(samplers,D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,samplerCount,true);
@@ -242,7 +239,7 @@ struct Renderer {
             if(err)report("HLSL %s",(char*)err->GetBufferPointer());DX(hr);
         };
         compile(vs,"vsMain","vs_5_1");compile(ps,"psMain","ps_5_1");
-        compile(motionPS,"psMotion","ps_5_1");compile(hudPS,"psHud","ps_5_1");
+        compile(motionPS,"psMotion","ps_5_1");
         ComPtr<ID3DBlob> fullVS;
         compile(fullVS,"vsFull","vs_5_1");
         auto pass=[&](const char* name,DXGI_FORMAT format,auto& dest){
@@ -274,13 +271,12 @@ struct Renderer {
         }
         debugQueue->ClearStoredMessages();
     }
-    void init(HWND window,U frames,bool debug,void (*pollWindow)()){
+    void init(HWND window,U frames,bool debug){
         if(debug){
             ComPtr<ID3D12Debug> layer;
             DX(D3D12GetDebugInterface(IID_PPV_ARGS(&layer)));layer->EnableDebugLayer();
         }
         renderSize=outputSize={pcOptions::width,pcOptions::height()};
-        smaa.enabled=pcOptions::smaa && up->backend()==upscale::Backend::Native;
         stampCapacity=min(frames,1000000u);
         hwnd=window;DX(CreateDXGIFactory2(0,IID_PPV_ARGS(&factory)));
         ComPtr<IDXGIAdapter1> adapter;
@@ -290,26 +286,19 @@ struct Renderer {
         if(debug)DX(dev.As(&debugQueue));
 #ifdef WCH_WITH_SDK
         double probeTime=now();
-        nv.probe(dev.Get(),adapterDesc,window!=nullptr,pollWindow);
-        if(verbose)report("Streamline probe %.2f ms",1000*(now()-probeTime));
-        probeTime=now();
         amd.probe(dev.Get(),adapterDesc,window!=nullptr);
         xe.probe(dev.Get(),adapterDesc,window!=nullptr);
         if(verbose)report("FSR/XeSS probe %.2f ms",1000*(now()-probeTime));
 #endif
         auto& caps=pcOptions::caps;
-        report("SDK support SR DLSS=%d FSR3=%d XeSS=%d FG max DLSS=%u FSR3=%u XeSS=%u",
-            caps.sr[1],caps.sr[2],caps.sr[3],caps.maxFactor[1],caps.maxFactor[2],caps.maxFactor[3]);
+        report("SDK support SR FSR3=%d XeSS=%d FG max FSR3=%u XeSS=%u",
+            caps.sr[pcOptions::FSR],caps.sr[pcOptions::XeSS],
+            caps.maxFactor[pcOptions::FSR],caps.maxFactor[pcOptions::XeSS]);
         pcOptions::validate();
         report("D3D12 adapter=%ls render=%ux%u output=%ux%u samples=1",adapterDesc.Description,renderSize.width,renderSize.height,outputSize.width,outputSize.height);
         report("D3D12 scene AF=%ux (1x=off)",worldSettings.anisotropy());
         D3D12_COMMAND_QUEUE_DESC qd{};
-#ifdef WCH_WITH_SDK
-        if(!nv.createQueue(dev.Get(),qd,queue)){
-            caps.maxFactor[1]=0;pcOptions::validate();
-        }
-#endif
-        if(!queue)DX(dev->CreateCommandQueue(&qd,IID_PPV_ARGS(&queue)));
+        DX(dev->CreateCommandQueue(&qd,IID_PPV_ARGS(&queue)));
         DX(dev->CreateFence(0,D3D12_FENCE_FLAG_NONE,IID_PPV_ARGS(&fence)));
         if(stampCapacity){
             DX(queue->GetTimestampFrequency(&frequency));
@@ -369,8 +358,8 @@ struct Renderer {
         ID3D12DescriptorHeap* heaps[]={srv.Get(),samplers.Get()};
         list->SetDescriptorHeaps(2,heaps);list->SetGraphicsRootSignature(signature.Get());
         auto z=depthView();
-        D3D12_CPU_DESCRIPTOR_HANDLE targets[]={target(),colorHandle(hud?uiRT:motionRT)};
-        list->OMSetRenderTargets(temporal && (!hud || tagUI())?2:1,targets,FALSE,&z);
+        D3D12_CPU_DESCRIPTOR_HANDLE targets[]={target(),colorHandle(motionRT)};
+        list->OMSetRenderTargets(temporal && !hud?2:1,targets,FALSE,&z);
     }
     void begin(bool playing=false){
         checkDebug();
@@ -387,27 +376,23 @@ struct Renderer {
         else history.begin(historyReset || now()-lastTime>.2,settings.superResolution!=0);
         interpolate=false;
 #ifdef WCH_WITH_SDK
-        nv.begin(U(serial+1));xe.begin(U(serial+1));
+        xe.begin(U(serial+1));
 #endif
-        smaa.enabled=pcOptions::smaa && up->backend()==upscale::Backend::Native;
+        smaa.enabled=pcOptions::smaa && !settings.superResolution;
         backId=swapchain?swapchain->GetCurrentBackBufferIndex():frame%buffers;
         arena=&pool[backId];wait(arena->done);
         for(auto i:arena->ids)freeIds.push_back(i);
         arena->ids.clear();arena->retired.clear();arena->cursor=0;
         DX(arena->commands->Reset());DX(list->Reset(arena->commands.Get(),nullptr));
-        if(smaa.enabled && !introActive){
+        if(smaa.enabled){
             if(!smaa.signature)setupSmaa();
             if(!smaa.edges)createSmaaTargets();
         }
-        if(!introActive && frame<stampCapacity)list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame);
+        if(frame<stampCapacity)list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame);
         barrier(back[backId].Get(),D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET);
         if(temporal){
             barrier(motion.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
             clearMotion(nullptr);
-            if(tagUI()){
-                barrier(uiAlpha.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
-                const float clear[4]{};list->ClearRenderTargetView(colorHandle(uiRT),clear,0,nullptr);
-            }
         }
         hud=false;bind();
         draws=triangles=sceneDraws=sceneTriangles=0;
@@ -438,30 +423,30 @@ struct Renderer {
             list->CopyTextureRegion(&to,0,0,0,&from,nullptr);
             barrier(image,D3D12_RESOURCE_STATE_COPY_SOURCE,D3D12_RESOURCE_STATE_PRESENT);
         }else barrier(image,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PRESENT);
-        if(!introActive && frame<stampCapacity){
+        if(frame<stampCapacity){
             list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame+1);
             list->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame,2,stampBuffer.Get(),16ull*frame);
         }
         DX(list->Close());ID3D12CommandList* submit[]={list.Get()};
 #ifdef WCH_WITH_SDK
-        nv.mark(sl::PCLMarker::eSimulationEnd);xe.mark(U(serial+1),XELL_SIMULATION_END);
-        nv.mark(sl::PCLMarker::eRenderSubmitStart);xe.mark(U(serial+1),XELL_RENDERSUBMIT_START);
+        xe.mark(U(serial+1),XELL_SIMULATION_END);
+        xe.mark(U(serial+1),XELL_RENDERSUBMIT_START);
 #endif
         queue->ExecuteCommandLists(1,submit);
 #ifdef WCH_WITH_SDK
-        nv.mark(sl::PCLMarker::eRenderSubmitEnd);xe.mark(U(serial+1),XELL_RENDERSUBMIT_END);
+        xe.mark(U(serial+1),XELL_RENDERSUBMIT_END);
 #endif
         pace();
         presentStart=now();
         if(swapchain){
-            const bool sync=pcOptions::syncEnabled();
+            const bool sync=pcOptions::verticalSync;
 #ifdef WCH_WITH_SDK
-            nv.mark(sl::PCLMarker::ePresentStart);xe.mark(U(serial+1),XELL_PRESENT_START);
+            xe.mark(U(serial+1),XELL_PRESENT_START);
 #endif
             auto status=swapchain->Present(sync?1:0,!sync && swapFlags?DXGI_PRESENT_ALLOW_TEARING:0);DX(status);
 #ifdef WCH_WITH_SDK
-            nv.mark(sl::PCLMarker::ePresentEnd);xe.mark(U(serial+1),XELL_PRESENT_END);
-            if(!nv.afterPresent() || !xe.afterPresent())reject(true);
+            xe.mark(U(serial+1),XELL_PRESENT_END);
+            if(!xe.afterPresent())reject(true);
 #endif
             if(status==S_OK)++presentOk;
             if(status==DXGI_STATUS_OCCLUDED)++occluded;
@@ -471,13 +456,11 @@ struct Renderer {
         if(capture){
             wait(serial);
             B* pixels;DX(readback->Map(0,nullptr,(void**)&pixels));
-            FILE* fp=_wfopen((gameRoot/capture).c_str(),L"wb");if(!fp)fail("Cannot create %s",capture);
             U bytes=outputSize.width*outputSize.height*4;
-            BITMAPFILEHEADER bf{0x4d42,bytes+54,0,0,54};BITMAPINFOHEADER bi{40,LONG(outputSize.width),-LONG(outputSize.height),1,32};
-            fwrite(&bf,1,14,fp);fwrite(&bi,1,40,fp);
             vector<B> bmp(pixels,pixels+bytes);
             for(U i=0;i<bytes;i+=4)swap(bmp[i],bmp[i+2]);
-            fwrite(bmp.data(),1,bytes,fp);fclose(fp);readback->Unmap(0,nullptr);
+            saveBitmap(capture,outputSize.width,outputSize.height,bmp.data());
+            readback->Unmap(0,nullptr);
         }
     }
     B* upload(U n,U align,Q* gpu=nullptr,ID3D12Resource** source=nullptr,U* offset=nullptr){
@@ -520,11 +503,9 @@ struct Renderer {
         auto& cached=states[p];if(cached)return cached.Get();
         D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
         d.pRootSignature=signature.Get();
-        d.VS={vs->GetBufferPointer(),vs->GetBufferSize()};d.PS={ps->GetBufferPointer(),ps->GetBufferSize()};
-        if(p.aux){
-            auto& pixel=p.aux==3?hudPS:motionPS;
-            d.PS={pixel->GetBufferPointer(),pixel->GetBufferSize()};
-        }
+        d.VS={vs->GetBufferPointer(),vs->GetBufferSize()};
+        auto& pixel=p.aux?motionPS:ps;
+        d.PS={pixel->GetBufferPointer(),pixel->GetBufferSize()};
         D3D12_INPUT_ELEMENT_DESC layout[]={
             {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0},
             {"COLOR",0,DXGI_FORMAT_R8G8B8A8_UNORM,0,12},
@@ -554,11 +535,10 @@ struct Renderer {
         blend.SrcBlend=blendMode(p.src,false);blend.DestBlend=blendMode(p.dst,false);blend.BlendOp=D3D12_BLEND_OP_ADD;
         blend.SrcBlendAlpha=blendMode(p.src,true);blend.DestBlendAlpha=blendMode(p.dst,true);blend.BlendOpAlpha=D3D12_BLEND_OP_ADD;
         if(p.aux){
-            d.NumRenderTargets=2;d.RTVFormats[1]=p.aux==3?DXGI_FORMAT_R8_UNORM:DXGI_FORMAT_R16G16_FLOAT;
+            d.NumRenderTargets=2;d.RTVFormats[1]=DXGI_FORMAT_R16G16_FLOAT;
             d.BlendState.IndependentBlendEnable=TRUE;
             auto& aux=d.BlendState.RenderTarget[1];
-            aux.RenderTargetWriteMask=p.aux==2?0:(p.aux==3?(p.mask&7?1:0):3);
-            aux.BlendEnable=p.aux==3;
+            aux.RenderTargetWriteMask=p.aux==2?0:3;
             aux.BlendOp=aux.BlendOpAlpha=D3D12_BLEND_OP_ADD;
             aux.SrcBlend=aux.SrcBlendAlpha=D3D12_BLEND_ONE;
             aux.DestBlend=aux.DestBlendAlpha=D3D12_BLEND_INV_SRC_ALPHA;
@@ -579,9 +559,8 @@ struct Renderer {
         report("DXGI S_OK=%llu occluded=%llu",presentOk,occluded);
         teardown();
 #ifdef WCH_WITH_SDK
-        report("Temporal SR frames=%u FG prepared=%u generated DLSS=%u FSR3=%u XeSS=%u",
-            evaluated,prepared,nv.generated,amd.generated.load(),xe.generated);
-        nv.close();
+        report("Temporal SR frames=%u FG prepared=%u generated FSR3=%u XeSS=%u",
+            evaluated,prepared,amd.generated.load(),xe.generated);
 #endif
         checkDebug();CloseHandle(fenceEvent);if(frameTimer)CloseHandle(frameTimer);
     }

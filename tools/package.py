@@ -8,21 +8,14 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from game_inputs import PACKS, PC_VERSION, ROOT, active_packs, apk_path
 
-SL = 'Streamline-SDK-v2.14.16'
 AMD = 'FidelityFX-SDK-2.4.0'
 INTEL = 'XeSS-SDK-3.0.2'
 RUNTIMES = {
-    SL + '/bin/x64': ('sl.interposer', 'sl.common', 'sl.dlss', 'nvngx_dlss', 'sl.dlss_g',
-                      'nvngx_dlssg', 'sl.reflex', 'sl.pcl'),
     AMD + '/Kits/FidelityFX/signedbin': ('amd_fidelityfx_loader_dx12', 'amd_fidelityfx_upscaler_dx12',
                                         'amd_fidelityfx_framegeneration_dx12'),
     INTEL + '/bin': ('libxess', 'libxess_fg', 'libxell'),
 }
 NOTICES = {
-    'Streamline.txt': SL + '/license.txt',
-    'Streamline-third-party.md': SL + '/3rd-party-licenses.md',
-    'NVIDIA-DLSS.txt': SL + '/bin/x64/nvngx_dlss.license.txt',
-    'NVIDIA-Reflex.txt': SL + '/bin/x64/reflex.license.txt',
     'FidelityFX.md': AMD + '/docs/license.md',
     'FidelityFX-kit.md': AMD + '/Kits/FidelityFX/docs/license.md',
     'FidelityFX-third-party.md': AMD + '/3rdpartynotice.md',
@@ -51,7 +44,7 @@ def deploy(release):
     sdk = os.environ.get('WCH_SDK_ROOT')
     packs = active_packs()
     if release and (not sdk or packs != PACKS):
-        raise SystemExit('A full release requires all three graphics SDKs and all local language packs.')
+        raise SystemExit('A full release requires FidelityFX, XeSS and all local language packs.')
     manifest = dict(files(sdk, packs))
     for name, path in manifest.items():
         if not path.is_file() or not path.stat().st_size:

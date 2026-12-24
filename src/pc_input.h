@@ -4,7 +4,7 @@
 #include "pc_actions.h"
 namespace pcInput {
 static bool down[256]{},pressed[256]{};
-static bool relative,dragging,raw,absolute,gameStarted,introSkip,cancelPending;
+static bool relative,dragging,raw,absolute,gameStarted,cancelPending;
 static int dx,dy,wheel;
 static POINT centre{};
 struct Pointer {float x,y;bool held;};
@@ -14,7 +14,6 @@ enum class HudClick { none, map, sideMission, radioPower, radioDial, radioVolume
 static HudClick hudDown,hudClick;
 static Pointer pointer{},hudStart{};
 static void point(float x,float y,bool held){
-    if(introActive){introSkip|=held;return;}
     pointers.push_back({x,y,held});
 }
 
@@ -91,8 +90,6 @@ static void key(U k,bool held){
     down[k]=held;
     if(held)pressed[k]=true;
     if(k==VK_MENU && held)releaseCursor();
-    if(introActive && held && (k==VK_RETURN || k==VK_BACK || k==VK_SPACE ||
-                              k=='F' || k=='E' || k==VK_TAB))introSkip=true;
 }
 static void begin(){
     game=context();
