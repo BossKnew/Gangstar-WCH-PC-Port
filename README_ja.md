@@ -2,7 +2,7 @@
 
 <img src="docs/icon.png" alt="Gangstar: West Coast Hustle のアイコン" width="120" height="120">
 
-# Gangstar: West Coast Hustle for PC
+# ギャングスター：West Coast Hustle
 
 **あの名作を Windows で。マウスとキーボードで遊ぼう。**
 
