@@ -12,6 +12,8 @@
 
 [English](README.md) | [Español](README_es.md) | **[Français](README_fr.md)** | [日本語](README_ja.md) | [简体中文](README_zh-Hans.md)
 
+<img src="docs/gwch-01.jpg" alt="Menu principal" width="49%"> <img src="docs/gwch-02.jpg" alt="Voiture sur la jetée avec une grande roue en arrière-plan" width="49%">
+
 </div>
 
 > [!NOTE]

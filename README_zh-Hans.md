@@ -12,6 +12,8 @@
 
 [English](README.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | **[简体中文](README_zh-Hans.md)**
 
+<img src="docs/gwch-01.jpg" alt="游戏主菜单" width="49%"> <img src="docs/gwch-02.jpg" alt="海边栈桥上的汽车和远处的摩天轮" width="49%">
+
 </div>
 
 > [!NOTE]

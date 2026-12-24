@@ -12,6 +12,8 @@
 
 **[English](README.md)** | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | [简体中文](README_zh-Hans.md)
 
+<img src="docs/gwch-01.jpg" alt="Main menu" width="49%"> <img src="docs/gwch-02.jpg" alt="Car on the pier with a Ferris wheel in the background" width="49%">
+
 </div>
 
 > [!NOTE]

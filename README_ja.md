@@ -12,6 +12,8 @@
 
 [English](README.md) | [Español](README_es.md) | [Français](README_fr.md) | **[日本語](README_ja.md)** | [简体中文](README_zh-Hans.md)
 
+<img src="docs/gwch-01.jpg" alt="メインメニュー" width="49%"> <img src="docs/gwch-02.jpg" alt="観覧車を背景に桟橋に停まる車" width="49%">
+
 </div>
 
 > [!NOTE]

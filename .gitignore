@@ -32,6 +32,8 @@
 !/tools/*.py
 !/docs/
 /docs/*
+!/docs/gwch-01.jpg
+!/docs/gwch-02.jpg
 !/docs/icon.png
 !/docs/player-guide.txt
 !/localization/
