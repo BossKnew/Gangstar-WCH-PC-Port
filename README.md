@@ -10,7 +10,7 @@
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-**[English](README.md)** | [Deutsch](docs/readme/README_de.md) | [Español](docs/readme/README_es.md) | [Français](docs/readme/README_fr.md) | [日本語](docs/readme/README_ja.md) | [한국어](docs/readme/README_ko.md) | [Português (Brasil)](docs/readme/README_pt.md) | [Русский](docs/readme/README_ru.md) | [简体中文](docs/readme/README_zh-Hans.md) | [繁體中文](docs/readme/README_zh-Hant.md)
+**[English](README.md)** | [Deutsch](docs/readme/README_de.md) | [Español](docs/readme/README_es.md) | [Français](docs/readme/README_fr.md) | [日本語](docs/readme/README_ja.md) | [한국어](docs/readme/README_ko.md) | [Português](docs/readme/README_pt.md) | [Русский](docs/readme/README_ru.md) | [简体中文](docs/readme/README_zh-Hans.md) | [繁體中文](docs/readme/README_zh-Hant.md)
 
 <img src="docs/gwch-01.jpg" alt="Main menu" width="49%"> <img src="docs/gwch-02.jpg" alt="Car on the pier with a Ferris wheel in the background" width="49%">
 
