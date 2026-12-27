@@ -7,8 +7,8 @@
 **Juega este clásico en Windows con teclado y mouse.**
 
 [![Versión para PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
-[![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
-[![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
+[![Plataforma – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
+[![Licencia – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
 [English](../../README.md) | [Deutsch](README_de.md) | **[Español](README_es.md)** | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português](README_pt.md) | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
@@ -21,28 +21,28 @@
 
 ## ✨ Características principales
 
-- Juega en resoluciones de hasta **4K a 60 FPS**. Ajusta la distancia de dibujado y la cantidad de vehículos y peatones.
+- Juega a resoluciones de hasta **4K a 60 FPS** y ajusta la distancia de dibujado, la densidad del tráfico y la cantidad de peatones.
 - En equipos compatibles, elige **FSR 3 o XeSS** por separado para el reescalado y la generación de fotogramas.
 - La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
 
 <a name="requirements"></a>
 
-## 💻 Requisitos
+## 💻 Requisitos del sistema
 
 - Windows 10 u 11 (x64) y una GPU compatible con Direct3D 12.
 - Tu propia copia autorizada de **Gangstar: West Coast Hustle HD 3.1.2** para Android. El ZIP no incluye el APK original ni el paquete de datos.
 
 ## 📦 Instalación
 
-1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta donde tengas permiso de escritura. Deja los archivos DLL junto a `GangstarWCH.exe`.
+1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta en la que tengas permiso de escritura. Deja los archivos DLL en la misma carpeta que `GangstarWCH.exe`.
 2. Coloca un solo APK sin modificar en `GameFiles`. El nombre del archivo no importa.
-3. Descomprime el paquete de datos de esa versión en `GameFiles\Data` o en cualquier subcarpeta. El juego encuentra los archivos automáticamente, así que puedes conservar la estructura original, por ejemplo `GameFiles\Data\gameloft\games\gangstar`.
-4. Ejecuta `GangstarWCH.exe`. Conserva el APK y los datos en sus carpetas para los próximos inicios.
+3. Descomprime el paquete de datos de la versión 3.1.2 en `GameFiles\Data` o en cualquier subcarpeta. El juego encuentra los archivos automáticamente, así que puedes conservar la estructura original, por ejemplo, `GameFiles\Data\gameloft\games\gangstar`.
+4. Ejecuta `GangstarWCH.exe`. Deja el APK y los archivos descomprimidos en su lugar. El juego los necesita cada vez que lo inicias.
 
 <details>
 <summary>Verificar los archivos del juego</summary>
 
-Desde la carpeta del juego, ejecuta `.\GangstarWCH.exe --verify-files` para verificar el APK y preparar la caché del menú y de los idiomas sin abrir el juego.
+En la carpeta del juego, ejecuta `.\GangstarWCH.exe --verify-files` para verificar el APK y guardar en caché los archivos de los menús y de los idiomas sin iniciar el juego.
 
 **SHA-256 del APK compatible** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
 
@@ -50,9 +50,9 @@ Desde la carpeta del juego, ejecuta `.\GangstarWCH.exe --verify-files` para veri
 
 ## 🌐 Idiomas
 
-Al **compilar desde el código fuente** con las opciones predeterminadas, obtienes los siete idiomas originales del juego (inglés, francés, alemán, español, italiano, japonés y portugués de Brasil).
+Si **compilas el juego desde el código fuente** con las opciones predeterminadas, podrás jugar en los siete idiomas originales del juego (inglés, francés, alemán, español, italiano, japonés y portugués de Brasil).
 
-El **ZIP para Windows de la sección Releases** también incluye chino simplificado (简体中文), chino tradicional (繁體中文), coreano (한국어), ruso (Русский) y turco (Türkçe), para un total de 12 idiomas. Al actualizar, se conserva el idioma que elegiste.
+El **ZIP para Windows de la sección Releases** también incluye chino simplificado (简体中文), chino tradicional (繁體中文), coreano (한국어), ruso (Русский) y turco (Türkçe), lo que suma 12 idiomas. El juego conserva tu elección al actualizarse.
 
 En **Options → General**, elige el idioma y haz clic en **OK**.
 
@@ -66,26 +66,26 @@ Antes de actualizar, haz una copia de seguridad de la carpeta `userdata`, ubicad
 | `Gangstar2.preferences` | Idioma y preferencias del juego |
 | `pc-settings.ini` | Configuración de pantalla y gráficos |
 
-Las capturas y los registros (`run.log`, `run.csv`) se guardan en la carpeta del juego. El juego puede regenerar la carpeta `cache`.
+Las capturas de pantalla y los registros (`run.log`, `run.csv`) se guardan en la carpeta del juego. El juego puede volver a crear la carpeta `cache`.
 
 ## 🎮 Controles
 
 | Acción | Control |
 | --- | --- |
-| Moverte o conducir | WASD o las flechas del teclado |
+| Moverte o conducir | WASD o las teclas de dirección |
 | Mover la cámara / apuntar | Mueve el mouse / mantén presionado el botón derecho |
 | Atacar | Botón izquierdo del mouse o barra espaciadora |
-| Cambiar de arma | Rueda del mouse cuando no estés usando la mira telescópica |
+| Cambiar de arma | Gira la rueda del mouse cuando no uses la mira telescópica |
 | Ajustar el zoom de la mira | Rueda del mouse |
-| Subirte a un vehículo o bajarte | F |
-| Entrar a una tienda al acercarte a pie al marcador | E |
+| Subir a un vehículo o bajar de él | F |
+| Entrar a una tienda | Acércate a pie al marcador amarillo y presiona E |
 | Usar el minimapa o la radio | Mantén presionada la tecla Alt y haz clic o arrastra el cursor |
 | Abrir el mapa / omitir / confirmar | Tab / Retroceso / Enter |
 | Alternar pantalla completa sin bordes / guardar una captura BMP | F11 / F12 |
 
-Mantén presionado el botón derecho para apuntar y suéltalo para dejar de fijar el objetivo. La asistencia de apuntado prioriza los objetivos cercanos y visibles en el centro de la pantalla.
+Mantén presionado el botón derecho del mouse para apuntar. Suéltalo para liberar la mira. La asistencia de apuntado da prioridad a los objetivos cercanos que estén a la vista en el centro de la pantalla.
 
-Al atacar a pie con el botón izquierdo o la barra espaciadora, también puedes fijar automáticamente a un enemigo cercano. El objetivo sigue fijado al soltar el botón de ataque o mover el mouse. Para cancelar la fijación, presiona y suelta el botón derecho.
+Cuando vas a pie y atacas con el botón izquierdo o la barra espaciadora, la mira puede fijarse automáticamente en un enemigo cercano. Seguirá fija aunque dejes de atacar o muevas el mouse. Para liberarla, presiona y suelta el botón derecho.
 
 Para salir, cierra la ventana.
 
@@ -94,10 +94,10 @@ Para salir, cierra la ventana.
 | Menú | Opciones (valores predeterminados en negrita) |
 | --- | --- |
 | Display | 720p, 1080p, **1440p**, 2160p · 30 o **60 FPS** · **Modo ventana** · **VSync desactivado** |
-| Graphics | **SMAA alto** · **Filtrado anisotrópico 16×** · **Distancia de dibujado 6×** · **Vehículos y peatones 2×** |
+| Graphics | **SMAA alto** · **Filtrado anisotrópico 16×** · **Distancia de dibujado 6×** · **Densidad de vehículos y peatones 2×** |
 | Advanced | Reescalado y generación de fotogramas **desactivados** · Modo **Calidad** · Multiplicador **2×** |
 
-El límite de FPS se aplica a los fotogramas renderizados. Los fotogramas generados no aceleran el juego. Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
+El límite de FPS solo se aplica a los fotogramas renderizados. Los fotogramas generados no aceleran el juego. Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
 
 <details>
 <summary>Opciones de inicio para una sola sesión</summary>
@@ -108,7 +108,7 @@ El límite de FPS se aplica a los fotogramas renderizados. Los fotogramas genera
 
 ## 🛠️ Compilar desde el código fuente
 
-Necesitas las herramientas de C++20 de Visual Studio para x64, un SDK de Windows con `fxc.exe` y `rc.exe`, y Python 3.10 o posterior (probado con 3.12). Prepara `GameFiles` en la raíz del repositorio como se indica en la instalación. Luego ejecuta estos comandos en PowerShell.
+Necesitas las herramientas de compilación de Visual Studio para x64 compatibles con C++20, un SDK de Windows con `fxc.exe` y `rc.exe`, y Python 3.10 o posterior (probado con 3.12). Prepara `GameFiles` en la raíz del repositorio siguiendo los pasos de instalación. Luego ejecuta estos comandos en PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -130,9 +130,9 @@ sdk/
 
 - `-Python` permite elegir el intérprete.
 - Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
-- `-RebuildLanguages` usa las traducciones privadas de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
+- `-RebuildLanguages` usa las hojas de cálculo privadas con las traducciones de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
 - `-Release` requiere los dos SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
-- Para probar el traductor, instala `unicorn==2.1.4` en el entorno virtual y ejecuta `.\.venv\Scripts\python.exe tools\check_lift.py`. La prueba compara el código ARM y Thumb con su traducción a x64.
+- Para probar el traductor, instala `unicorn==2.1.4` en el entorno virtual y ejecuta `.\.venv\Scripts\python.exe tools\check_lift.py`. La prueba compara los resultados de ejecutar el código ARM y Thumb original con los de ejecutar su versión traducida a x64.
 
 También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.
 
@@ -140,11 +140,11 @@ También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta
 
 ## 🧩 Compatibilidad
 
-Durante la compilación, el traductor convierte a x64 las instrucciones ARM y Thumb de la biblioteca del juego para Android (versión 3.1.2). La aplicación de Windows usa Direct3D 12, XAudio2 y Media Foundation. La tienda de Android, los pagos, la telemetría y los servicios web están desactivados. Faltan por probar partes de la historia y algunas configuraciones de GPU.
+Durante la compilación, el traductor convierte a x64 las instrucciones ARM y Thumb de la biblioteca del juego para Android (versión 3.1.2). La aplicación de Windows usa Direct3D 12, XAudio2 y Media Foundation. La tienda de Android, los pagos, la telemetría y los servicios web están desactivados. Las pruebas aún no abarcan toda la historia ni todas las configuraciones de GPU.
 
 ## ⚖️ Licencia
 
-**La [licencia MIT](../../LICENSE) solo cubre el código original que el proyecto aporta a la capa de compatibilidad**. Esto incluye el componente de Windows, el traductor de código y los adaptadores de plataforma.
+**La [licencia MIT](../../LICENSE) solo cubre el código de la capa de compatibilidad desarrollado por este proyecto**. Esto incluye el componente de Windows, el traductor de código y los adaptadores de plataforma.
 
 La licencia no otorga derechos sobre el APK, el paquete de datos, el código original o traducido del juego, el ícono, las ilustraciones, las fuentes ni los textos localizados. Los [componentes de terceros](../../THIRD_PARTY_NOTICES.md) conservan sus propias licencias. El ZIP incluye `LICENSE` y la carpeta `licenses/`.
 

@@ -4,7 +4,7 @@
 
 # Gangstar: West Coast Hustle pour PC
 
-**Redécouvrez ce grand classique sur Windows, au clavier et à la souris.**
+**Redécouvrez ce grand classique sous Windows, au clavier et à la souris.**
 
 [![Version PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
@@ -21,8 +21,8 @@
 
 ## ✨ Points forts
 
-- Jouez jusqu’en **4K à 60 images par seconde**. Réglez la distance d’affichage, la densité du trafic et le nombre de piétons.
-- Sur les cartes graphiques compatibles, choisissez **FSR 3 ou XeSS** séparément pour la mise à l’échelle et la génération d’images.
+- Jouez jusqu’en **4K à 60 images par seconde** et réglez la distance d’affichage, la densité de la circulation et le nombre de piétons.
+- Sur les cartes graphiques compatibles, vous pouvez choisir **FSR 3 ou XeSS** pour la mise à l’échelle et faire un choix indépendant pour la génération d’images.
 - La version portable inclut les bibliothèques graphiques nécessaires. Vous pouvez jouer sans installer d’outils de développement.
 
 <a name="requirements"></a>
@@ -34,9 +34,9 @@
 
 ## 📦 Installation
 
-1. Téléchargez l’archive ZIP pour Windows x64 depuis la page [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases). Décompressez-la dans un dossier où vous avez les droits d’écriture. Laissez les DLL à côté de `GangstarWCH.exe`.
-2. Placez un seul APK non modifié dans `GameFiles`. Le nom du fichier est libre.
-3. Décompressez les données de la même version dans `GameFiles\Data` ou dans l’un de ses sous-dossiers, quel que soit le niveau. Le jeu détecte automatiquement les fichiers. Vous pouvez donc conserver une arborescence comme `GameFiles\Data\gameloft\games\gangstar`.
+1. Téléchargez l’archive ZIP pour Windows x64 depuis la page [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases). Décompressez-la dans un dossier dans lequel vous pouvez écrire. Laissez les DLL dans le même dossier que `GangstarWCH.exe`.
+2. Placez un seul fichier APK non modifié dans `GameFiles`. Son nom n’a pas d’importance.
+3. Décompressez les données de la version 3.1.2 dans `GameFiles\Data` ou dans n’importe lequel de ses sous-dossiers. Le jeu détecte automatiquement les fichiers. Vous pouvez donc conserver une arborescence comme `GameFiles\Data\gameloft\games\gangstar`.
 4. Lancez `GangstarWCH.exe`. Laissez l’APK et les données à leur emplacement, car le jeu les lit à chaque démarrage.
 
 <details>
@@ -50,15 +50,15 @@ Dans le dossier du jeu, exécutez `.\GangstarWCH.exe --verify-files` pour vérif
 
 ## 🌐 Langues
 
-Avec les options par défaut, la **compilation à partir des sources** prend en charge les sept langues d’origine (anglais, français, allemand, espagnol, italien, japonais et portugais du Brésil).
+Si vous **compilez le jeu à partir des sources** avec les options par défaut, vous disposez des sept langues d’origine (anglais, français, allemand, espagnol, italien, japonais et portugais du Brésil).
 
-L’**archive ZIP pour Windows** disponible sur la page Releases propose aussi le chinois simplifié (简体中文), le chinois traditionnel (繁體中文), le coréen (한국어), le russe (Русский) et le turc (Türkçe), soit 12 langues au total. La mise à jour conserve votre choix de langue.
+L’**archive ZIP pour Windows** disponible sur la page Releases propose aussi le chinois simplifié (简体中文), le chinois traditionnel (繁體中文), le coréen (한국어), le russe (Русский) et le turc (Türkçe), soit 12 langues au total. Votre choix de langue est conservé lors des mises à jour.
 
 Ouvrez **Options → General**, choisissez votre langue et cliquez sur **OK**.
 
 ## 💾 Sauvegardes et paramètres
 
-Avant toute mise à jour, faites une copie du dossier `userdata` situé à côté de l’exécutable.
+Avant de mettre le jeu à jour, sauvegardez le dossier `userdata` qui se trouve dans le même répertoire que l’exécutable.
 
 | Fichier | Contenu |
 | --- | --- |
@@ -66,7 +66,7 @@ Avant toute mise à jour, faites une copie du dossier `userdata` situé à côt�
 | `Gangstar2.preferences` | Langue et préférences de jeu |
 | `pc-settings.ini` | Paramètres d’affichage et options graphiques |
 
-Les captures d’écran et les journaux (`run.log` et `run.csv`) restent dans le dossier du jeu. Le jeu peut recréer le dossier `cache`.
+Les captures d’écran et les fichiers journaux (`run.log` et `run.csv`) sont enregistrés dans le dossier du jeu. Le jeu peut recréer le dossier `cache` si nécessaire.
 
 ## 🎮 Commandes
 
@@ -75,17 +75,17 @@ Les captures d’écran et les journaux (`run.log` et `run.csv`) restent dans le
 | Se déplacer ou conduire | Touches W, A, S, D ou flèches du clavier |
 | Orienter la caméra / viser | Déplacer la souris / maintenir le bouton droit enfoncé |
 | Attaquer | Bouton gauche de la souris ou barre d’espace |
-| Changer d’arme | Molette de la souris, hors visée à la lunette |
+| Changer d’arme | Faire tourner la molette de la souris sans utiliser la lunette |
 | Régler le zoom de la lunette | Molette de la souris |
 | Monter dans un véhicule ou en descendre | F |
-| Entrer dans un magasin à pied, sur le repère | E |
-| Utiliser la mini-carte ou la radio | Maintenir Alt et cliquer ou faire glisser la souris |
+| Entrer dans un magasin | Rejoindre le repère jaune à pied et appuyer sur E |
+| Utiliser la mini-carte ou la radio | Maintenir la touche Alt enfoncée et cliquer ou faire glisser le pointeur |
 | Ouvrir la carte / passer une séquence / confirmer | Tab / Retour arrière / Entrée |
-| Plein écran sans bordures / capture d’écran au format BMP | F11 / F12 |
+| Activer ou désactiver le plein écran sans bordure / enregistrer une capture au format BMP | F11 / F12 |
 
-Maintenez le bouton droit de la souris enfoncé pour viser et relâchez-le pour déverrouiller la cible. L’aide à la visée privilégie les cibles proches et visibles près du centre de l’écran.
+Maintenez le bouton droit de la souris enfoncé pour viser. L’aide à la visée privilégie les cibles à courte distance visibles au centre de l’écran. Relâchez le bouton pour déverrouiller la cible.
 
-À pied, attaquer avec le bouton gauche ou la barre d’espace peut aussi verrouiller un ennemi proche. La cible reste verrouillée quand vous relâchez la commande d’attaque ou déplacez la souris. Pour la déverrouiller, appuyez sur le bouton droit puis relâchez-le.
+À pied, si vous attaquez avec le bouton gauche de la souris ou la barre d’espace, la visée peut se verrouiller sur un ennemi proche. La cible reste verrouillée même si vous cessez d’attaquer ou déplacez la souris. Pour la déverrouiller, appuyez sur le bouton droit, puis relâchez-le.
 
 Pour quitter le jeu, fermez la fenêtre.
 
@@ -97,10 +97,10 @@ Pour quitter le jeu, fermez la fenêtre.
 | Graphics | **SMAA élevé** · **Filtrage anisotrope 16×** · **Distance d’affichage 6×** · **Densité du trafic et des piétons 2×** |
 | Advanced | Mise à l’échelle et génération d’images **désactivées** · Préréglage **Qualité** · Multiplicateur **2×** |
 
-La limite d’images par seconde s’applique aux images rendues. Les images générées ne font pas avancer le temps dans le jeu. La mise à l’échelle verrouille le réglage de l’anticrénelage et conserve la résolution de sortie pour l’interface.
+La limite d’images par seconde ne s’applique qu’aux images rendues. La génération d’images n’accélère pas le déroulement du jeu. Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage est verrouillé et l’interface reste affichée à la résolution de sortie.
 
 <details>
-<summary>Options de lancement valables pour une session</summary>
+<summary>Options de lancement pour la session en cours</summary>
 
 `--fps 30`, `--draw-distance 1` à `12`, `--traffic 1` à `4`, `--pedestrians 1` à `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute`, `--trace`.
 
@@ -131,16 +131,16 @@ sdk/
 - `-Python` permet de choisir l’interpréteur.
 - Utilisez `-HostOnly` si vous avez modifié uniquement le programme hôte Windows en C++ depuis la dernière compilation complète. Si vous modifiez le traducteur de code, recompilez tout le projet.
 - `-RebuildLanguages` lit les tables de traduction privées de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) et les polices `SourceHanSans.ttc` et `Rubik-VariableFont_wght.ttf` du dossier `Fonts/` à la racine des SDK. Utilisez `-RebuildChinese` pour régénérer uniquement les deux variantes du chinois.
-- `-Release` nécessite les deux SDK et les cinq packs de langues locaux. Le script vérifie les packs et crée l’archive ZIP en 12 langues dans `Release`.
-- Pour tester le traducteur, installez `unicorn==2.1.4` dans l’environnement virtuel et exécutez `.\.venv\Scripts\python.exe tools\check_lift.py`. Le test compare le code ARM et Thumb à sa traduction en x64.
+- `-Release` nécessite les deux SDK et les cinq packs linguistiques locaux. Le script vérifie les packs et crée l’archive ZIP contenant les 12 langues dans `Release`.
+- Pour tester le traducteur, installez `unicorn==2.1.4` dans l’environnement virtuel et exécutez `.\.venv\Scripts\python.exe tools\check_lift.py`. Le test compare les résultats d’exécution du code ARM et Thumb d’origine à ceux du code traduit en x64.
 
-Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et le dossier de données `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, vous pouvez conserver cette organisation.
+Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et le dossier de données `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, vous pouvez continuer à l’utiliser.
 
 </details>
 
 ## 🧩 Compatibilité
 
-Lors de la compilation, le traducteur convertit en x64 les instructions ARM et Thumb de la bibliothèque du jeu pour Android (version 3.1.2). Le programme hôte Windows utilise Direct3D 12, XAudio2 et Media Foundation. La boutique Android, les achats, la collecte de statistiques et les services web sont désactivés. Les tests n’ont pas couvert l’intégralité du scénario ni toutes les configurations graphiques.
+Lors de la compilation, le traducteur convertit en x64 les instructions ARM et Thumb de la bibliothèque du jeu pour Android (version 3.1.2). Le programme hôte Windows utilise Direct3D 12, XAudio2 et Media Foundation. La boutique Android, les achats, la collecte de statistiques et les services web sont désactivés. Les tests ne couvrent pas encore l’intégralité du scénario ni toutes les configurations graphiques.
 
 ## ⚖️ Licence
 

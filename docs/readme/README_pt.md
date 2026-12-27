@@ -21,8 +21,8 @@
 
 ## ✨ Destaques
 
-- Jogue em **até 4K a 60 FPS** e ajuste a distância de renderização e a densidade de veículos e pedestres.
-- Em hardware compatível, escolha **FSR 3 ou XeSS** separadamente para o aumento de resolução e a geração de quadros.
+- Jogue em resoluções de **até 4K a 60 FPS**. Ajuste a distância de renderização, a densidade do trânsito e a quantidade de pedestres.
+- Se o seu hardware for compatível, você pode escolher **FSR 3 ou XeSS** de forma independente para o upscaling e a geração de quadros.
 - A versão portátil já inclui as bibliotecas gráficas necessárias. Você pode jogar sem instalar ferramentas de desenvolvimento.
 
 <a name="requirements"></a>
@@ -30,14 +30,14 @@
 ## 💻 Requisitos do sistema
 
 - Windows 10 ou 11 (x64) e uma GPU compatível com Direct3D 12.
-- Uma cópia própria e autorizada de **Gangstar: West Coast Hustle HD 3.1.2** para Android. O ZIP não inclui o APK original nem o pacote de dados.
+- Uma cópia licenciada de **Gangstar: West Coast Hustle HD 3.1.2** para Android. O ZIP não inclui o APK original nem o pacote de dados.
 
 ## 📦 Instalação
 
-1. Baixe o ZIP para Windows x64 em [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) e extraia o conteúdo em uma pasta com permissão de gravação. Mantenha as DLLs na mesma pasta que `GangstarWCH.exe`.
+1. Baixe o ZIP para Windows x64 na seção [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) e extraia o conteúdo em uma pasta com permissão de gravação. Mantenha as DLLs na mesma pasta que `GangstarWCH.exe`.
 2. Coloque apenas um APK original, sem modificações, em `GameFiles`. O nome do arquivo é livre.
-3. Extraia o pacote de dados em `GameFiles\Data` ou em qualquer subpasta. O jogo localiza os arquivos automaticamente, então você pode manter estruturas como `GameFiles\Data\gameloft\games\gangstar`.
-4. Execute `GangstarWCH.exe`. Mantenha o APK e os arquivos extraídos no lugar, pois o jogo precisa deles sempre que é iniciado.
+3. Extraia o pacote de dados em `GameFiles\Data` ou em qualquer subpasta. O jogo localiza os arquivos automaticamente, por isso você pode manter a estrutura original das pastas, como em `GameFiles\Data\gameloft\games\gangstar`.
+4. Execute `GangstarWCH.exe`. Deixe o APK e os arquivos extraídos nas respectivas pastas. O jogo precisa deles sempre que você o inicia.
 
 <details>
 <summary>Verificar os arquivos do jogo</summary>
@@ -50,7 +50,7 @@ Na pasta do jogo, execute `.\GangstarWCH.exe --verify-files` para verificar o AP
 
 ## 🌐 Idiomas
 
-A **compilação padrão a partir do código-fonte** oferece os sete idiomas originais do jogo — inglês, francês, alemão, espanhol, italiano, japonês e português do Brasil.
+Se você **compilar o jogo a partir do código-fonte** com as configurações padrão, terá acesso aos sete idiomas originais do jogo — inglês, francês, alemão, espanhol, italiano, japonês e português do Brasil.
 
 O **ZIP para Windows disponível em Releases** também inclui chinês simplificado, chinês tradicional, coreano, russo e turco, totalizando 12 idiomas. O jogo mantém o idioma escolhido após as atualizações.
 
@@ -58,7 +58,7 @@ Escolha o idioma em **Options → General** e clique em **OK**.
 
 ## 💾 Progresso e configurações
 
-Antes de atualizar, faça uma cópia de segurança da pasta `userdata`, que fica ao lado do executável.
+Antes de atualizar o jogo, faça um backup da pasta `userdata`. Ela fica no mesmo diretório que o executável.
 
 | Arquivo | Conteúdo |
 | --- | --- |
@@ -66,7 +66,7 @@ Antes de atualizar, faça uma cópia de segurança da pasta `userdata`, que fica
 | `Gangstar2.preferences` | Idioma e preferências do jogo |
 | `pc-settings.ini` | Configurações de exibição e gráficos |
 
-As capturas de tela e os registros (`run.log` e `run.csv`) ficam na pasta do jogo. O jogo pode recriar a pasta `cache`.
+O jogo salva as capturas de tela e os arquivos de log (`run.log` e `run.csv`) na pasta do jogo e pode recriar a pasta `cache` se necessário.
 
 ## 🎮 Controles
 
@@ -75,17 +75,17 @@ As capturas de tela e os registros (`run.log` e `run.csv`) ficam na pasta do jog
 | Andar ou dirigir | WASD ou setas |
 | Olhar ao redor / mirar | Mova o mouse / mantenha o botão direito pressionado |
 | Atacar | Botão esquerdo do mouse ou barra de espaço |
-| Trocar de arma | Role a roda do mouse sem usar a mira telescópica |
+| Trocar de arma | Gire a roda do mouse quando não estiver usando a mira telescópica |
 | Ajustar o zoom da mira telescópica | Roda do mouse |
 | Entrar ou sair de um veículo | F |
-| Entrar em uma loja a pé no local indicado | E |
-| Usar o minimapa ou o rádio | Segure Alt e clique ou arraste |
+| Entrar em uma loja | Vá a pé até o marcador amarelo e pressione E |
+| Usar o minimapa ou o rádio | Mantenha Alt pressionado e clique ou arraste o cursor |
 | Mapa / pular / confirmar | Tab / Backspace / Enter |
-| Tela cheia sem bordas / captura de tela em BMP | F11 / F12 |
+| Alternar o modo de tela cheia sem bordas / salvar uma captura de tela em BMP | F11 / F12 |
 
-Segure o botão direito do mouse para mirar e solte para destravar a mira. A assistência de mira dá preferência a alvos próximos e visíveis no centro da tela.
+Mantenha o botão direito do mouse pressionado para mirar. Solte o botão para destravar a mira. A assistência de mira dá preferência a alvos próximos e visíveis no centro da tela.
 
-A pé, atacar com o botão esquerdo ou a barra de espaço também pode travar a mira em um inimigo próximo. A mira continua travada mesmo se você parar de atacar ou mover o mouse. Pressione e solte o botão direito para destravá-la.
+Quando você está a pé e ataca com o botão esquerdo do mouse ou a barra de espaço, a mira pode travar automaticamente em um inimigo próximo. A mira continua travada mesmo se você parar de atacar ou mover o mouse. Pressione e solte o botão direito para destravá-la.
 
 Feche a janela para sair do jogo.
 
@@ -93,14 +93,14 @@ Feche a janela para sair do jogo.
 
 | Menu | Configurações (valores padrão em negrito) |
 | --- | --- |
-| Exibição | 720p, 1080p, **1440p**, 2160p · 30 ou **60 FPS** · **Modo janela** · **VSync desligado** |
-| Gráficos | **SMAA alto** · **AF 16×** · **Distância de renderização 6×** · **Densidade de veículos e pedestres 2×** |
-| Avançado | Aumento de resolução e geração de quadros **desativados** · Perfil **Qualidade** · Multiplicador **2×** |
+| Display (Tela) | 720p, 1080p, **1440p**, 2160p · 30 ou **60 FPS** · **Modo de janela** · **VSync desligado** |
+| Graphics (Gráficos) | **SMAA alto** · **Filtragem anisotrópica 16×** · **Distância de renderização 6×** · **Densidade de veículos e pedestres 2×** |
+| Advanced (Avançado) | Upscaling e geração de quadros **desativados** · Perfil **Qualidade** · Multiplicador **2×** |
 
-O limite de FPS se aplica aos quadros renderizados. Os quadros gerados não fazem o tempo avançar no jogo. O aumento de resolução bloqueia o ajuste de suavização de serrilhado e mantém o HUD na resolução de saída.
+O limite de FPS se aplica apenas aos quadros renderizados. A geração de quadros não acelera o jogo. Com o upscaling ativado, o ajuste de suavização de serrilhado fica bloqueado e a interface continua na resolução de saída.
 
 <details>
-<summary>Opções válidas apenas para a execução atual</summary>
+<summary>Opções de inicialização válidas apenas para a sessão atual</summary>
 
 `--fps 30`, `--draw-distance 1` a `12`, `--traffic 1` a `4`, `--pedestrians 1` a `4`, `--haze off|light|medium|strong`, `--af off|2|4|8|16`, `--no-smaa`, `--skip-intro`, `--mute`, `--trace`.
 
@@ -108,7 +108,7 @@ O limite de FPS se aplica aos quadros renderizados. Os quadros gerados não faze
 
 ## 🛠️ Compilar a partir do código-fonte
 
-Use as ferramentas de C++20 para x64 do Visual Studio, o SDK do Windows com `fxc.exe` e `rc.exe` e o Python 3.10 ou superior (testado com a versão 3.12). Prepare `GameFiles` na raiz do repositório conforme as instruções acima e execute os comandos a seguir no PowerShell.
+Use as ferramentas de compilação do Visual Studio para x64 com suporte a C++20, o SDK do Windows com `fxc.exe` e `rc.exe` e o Python 3.10 ou superior (testado com a versão 3.12). Prepare `GameFiles` na raiz do repositório conforme as instruções acima e execute os comandos a seguir no PowerShell.
 
 ```powershell
 python -m venv .venv
@@ -120,7 +120,7 @@ python -m venv .venv
 <details>
 <summary>SDKs gráficos e opções de compilação</summary>
 
-Por padrão, o jogo renderiza na resolução nativa. Para ativar o aumento de resolução e a geração de quadros, coloque os SDKs oficiais e os respectivos avisos de licença nas pastas abaixo e execute `.\Build.ps1 -SdkRoot .\sdk`.
+Por padrão, o jogo usa a resolução nativa. Para ativar o upscaling e a geração de quadros, coloque os SDKs oficiais e os respectivos avisos de licença nas pastas abaixo e execute `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
@@ -129,10 +129,10 @@ sdk/
 ```
 
 - `-Python` seleciona o interpretador.
-- Use `-HostOnly` se apenas o programa host em C++ mudou desde a última compilação completa. Recompile tudo após alterar o tradutor de código.
-- `-RebuildLanguages` lê as planilhas privadas em `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) e os arquivos `SourceHanSans.ttc` e `Rubik-VariableFont_wght.ttf` em `Fonts/` na raiz dos SDKs. Use `-RebuildChinese` para gerar novamente apenas os dois pacotes de chinês.
+- Use `-HostOnly` se você alterou apenas o aplicativo host em C++ desde a última compilação completa. Recompile tudo após alterar o tradutor de código.
+- `-RebuildLanguages` lê as planilhas de tradução privadas em `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) e os arquivos `SourceHanSans.ttc` e `Rubik-VariableFont_wght.ttf` em `Fonts/` na raiz dos SDKs. Use `-RebuildChinese` para gerar novamente apenas os pacotes de chinês simplificado e tradicional.
 - `-Release` exige os dois SDKs e os cinco pacotes de idiomas locais. O script valida os pacotes e cria o ZIP com os 12 idiomas em `Release`.
-- Para testar o tradutor, instale `unicorn==2.1.4` no ambiente virtual e execute `.\.venv\Scripts\python.exe tools\check_lift.py`. O teste compara a execução do código ARM e Thumb com a da tradução para x64.
+- Para testar o tradutor, instale `unicorn==2.1.4` no ambiente virtual e execute `.\.venv\Scripts\python.exe tools\check_lift.py`. O teste compara os resultados da execução do código ARM e Thumb original com os da versão traduzida para x64.
 
 Se você já usa `../GangstarWCH-Android` com o APK e a pasta de dados `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, pode manter essa estrutura.
 
@@ -140,11 +140,11 @@ Se você já usa `../GangstarWCH-Android` com o APK e a pasta de dados `Gangstar
 
 ## 🧩 Compatibilidade
 
-Durante a compilação, o tradutor converte as instruções ARM e Thumb da biblioteca do jogo para Android (versão 3.1.2) em instruções x64. O host do Windows usa Direct3D 12, XAudio2 e Media Foundation. Os serviços de loja, cobrança, análise e web do Android estão desativados. Os testes ainda não abrangem toda a história nem todas as configurações de GPU.
+Durante a compilação, o tradutor converte as instruções ARM e Thumb da biblioteca do jogo para Android (versão 3.1.2) em instruções x64. O aplicativo host para Windows usa Direct3D 12, XAudio2 e Media Foundation. A loja, o sistema de pagamentos, a coleta de estatísticas e os serviços web da versão para Android estão desativados. Os testes ainda não abrangem toda a história nem todas as configurações de GPU.
 
 ## ⚖️ Licença
 
-**A [licença MIT](../../LICENSE) se aplica apenas ao código original da camada de compatibilidade deste projeto**, incluindo o host do Windows, o tradutor de código e os adaptadores de plataforma.
+**A [licença MIT](../../LICENSE) se aplica apenas ao código original da camada de compatibilidade deste projeto**, incluindo o aplicativo host para Windows, o tradutor de código e os adaptadores de plataforma.
 
 Ela não concede direitos sobre o APK, o pacote de dados, o código original ou traduzido do jogo, o ícone, a arte, as fontes ou os textos localizados do jogo. Os [componentes de terceiros](../../THIRD_PARTY_NOTICES.md) mantêm suas próprias licenças. O ZIP inclui `LICENSE` e `licenses/`.
 

@@ -21,9 +21,9 @@
 
 ## ✨ Highlights
 
-- Spiele mit **bis zu 4K und 60 FPS**. Sichtweite, Verkehrsdichte und Fußgängerdichte lassen sich anpassen.
-- Auf unterstützter Hardware kannst du für Upscaling und Frame-Generierung unabhängig voneinander **FSR 3 oder XeSS** wählen.
-- Die portable Version enthält die Grafiklaufzeitbibliotheken. Du brauchst keine Entwicklungswerkzeuge.
+- Spiele in **bis zu 4K bei 60 FPS**. Du kannst die Sichtweite, die Verkehrsdichte und die Anzahl der Fußgänger anpassen.
+- Mit kompatibler Hardware kannst du für Upscaling und Frame-Generierung unabhängig voneinander **FSR 3 oder XeSS** auswählen.
+- Die portable Version enthält alle nötigen Grafikbibliotheken. Zum Spielen brauchst du keine Entwicklungswerkzeuge.
 
 <a name="requirements"></a>
 
@@ -34,15 +34,15 @@
 
 ## 📦 Installation
 
-1. Entpacke die Windows-x64-ZIP-Datei aus [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) in einen Ordner mit Schreibzugriff. Lass die DLLs im selben Ordner wie `GangstarWCH.exe`.
+1. Lade unter [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) die ZIP-Datei für Windows x64 herunter und entpacke sie in einen Ordner, in dem du Schreibrechte hast. Lass die DLL-Dateien im selben Ordner wie `GangstarWCH.exe`.
 2. Lege genau eine unveränderte APK in `GameFiles` ab. Der Dateiname ist beliebig.
-3. Entpacke das Datenpaket nach `GameFiles\Data` oder in einen beliebigen Unterordner. Das Spiel findet die Dateien automatisch. Ordnerstrukturen wie `GameFiles\Data\gameloft\games\gangstar` können erhalten bleiben.
-4. Starte `GangstarWCH.exe`. Die APK und die entpackten Dateien müssen bei jedem Start am selben Ort liegen.
+3. Entpacke das Datenpaket in den Ordner `GameFiles\Data` oder in einen seiner Unterordner. Das Spiel findet die Dateien automatisch. Deshalb kannst du die ursprüngliche Ordnerstruktur wie etwa `GameFiles\Data\gameloft\games\gangstar` beibehalten.
+4. Starte `GangstarWCH.exe`. Lass die APK und die entpackten Dateien an ihrem Platz. Das Spiel braucht sie bei jedem Start.
 
 <details>
 <summary>Spieldateien prüfen</summary>
 
-Führe im Spielordner `.\GangstarWCH.exe --verify-files` aus, um die APK zu prüfen und die Menü- und Sprachdateien zwischenzuspeichern, ohne das Spiel zu starten.
+Mit `.\GangstarWCH.exe --verify-files` kannst du im Spielordner die APK prüfen und die Menü- und Sprachdateien zwischenspeichern, ohne das Spiel zu starten.
 
 **SHA-256 der unterstützten APK** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
 
@@ -50,15 +50,15 @@ Führe im Spielordner `.\GangstarWCH.exe --verify-files` aus, um die APK zu prü
 
 ## 🌐 Sprachen
 
-Der **Standardbuild aus dem Quellcode** unterstützt die sieben Originalsprachen Englisch, Französisch, Deutsch, Spanisch, Italienisch, Japanisch und brasilianisches Portugiesisch.
+Wenn du **das Spiel mit den Standardeinstellungen kompilierst**, stehen dir die sieben Originalsprachen Englisch, Französisch, Deutsch, Spanisch, Italienisch, Japanisch und brasilianisches Portugiesisch zur Verfügung.
 
-Die **Windows-ZIP-Datei aus Releases** bietet zusätzlich vereinfachtes und traditionelles Chinesisch, Koreanisch, Russisch und Türkisch, insgesamt also 12 Sprachen. Deine Auswahl bleibt bei Updates erhalten.
+Die **Windows-Version unter Releases** unterstützt zusätzlich vereinfachtes und traditionelles Chinesisch, Koreanisch, Russisch und Türkisch. Damit stehen insgesamt 12 Sprachen zur Auswahl. Deine Spracheinstellung bleibt bei Updates erhalten.
 
 Wähle unter **Options → General** eine Sprache und klicke auf **OK**.
 
 ## 💾 Spielstände und Einstellungen
 
-Sichere vor einem Update den Ordner `userdata` neben der EXE-Datei.
+Sichere vor dem Update den Ordner `userdata`. Du findest ihn im selben Verzeichnis wie die EXE-Datei.
 
 | Datei | Inhalt |
 | --- | --- |
@@ -66,7 +66,7 @@ Sichere vor einem Update den Ordner `userdata` neben der EXE-Datei.
 | `Gangstar2.preferences` | Sprache und Spieleinstellungen |
 | `pc-settings.ini` | Anzeige- und Grafikeinstellungen |
 
-Screenshots und Protokolle (`run.log`, `run.csv`) liegen im Spielordner. Das Spiel kann `cache` neu erstellen.
+Screenshots und Protokolldateien (`run.log` und `run.csv`) werden im Spielordner gespeichert. Das Spiel kann den Ordner `cache` bei Bedarf neu erstellen.
 
 ## 🎮 Steuerung
 
@@ -75,17 +75,17 @@ Screenshots und Protokolle (`run.log`, `run.csv`) liegen im Spielordner. Das Spi
 | Bewegen oder fahren | WASD oder Pfeiltasten |
 | Umsehen / zielen | Maus bewegen / rechte Maustaste gedrückt halten |
 | Angreifen | Linke Maustaste oder Leertaste |
-| Waffe wechseln | Mausrad ohne aktives Zielfernrohr |
-| Mit dem Zielfernrohr zoomen | Mausrad |
+| Waffe wechseln | Mausrad drehen, solange du nicht durchs Zielfernrohr schaust |
+| Zoom des Zielfernrohrs einstellen | Mausrad drehen |
 | Ein- oder aussteigen | F |
-| Zu Fuß an der Markierung einen Laden betreten | E |
+| Einen Laden betreten | Zu Fuß zur gelben Markierung gehen und E drücken |
 | Minikarte oder Radio bedienen | Alt gedrückt halten und klicken oder ziehen |
 | Karte / überspringen / bestätigen | Tab / Rücktaste / Eingabetaste |
-| Randloses Vollbild / BMP-Screenshot | F11 / F12 |
+| Randloses Vollbild ein- oder ausschalten / Screenshot als BMP speichern | F11 / F12 |
 
-Halte zum Zielen die rechte Maustaste gedrückt. Lass sie los, um die Zielerfassung aufzuheben. Die Zielhilfe bevorzugt nahe, sichtbare Ziele in der Bildschirmmitte.
+Halte zum Zielen die rechte Maustaste gedrückt. Die Zielhilfe bevorzugt Ziele in deiner Nähe, die in der Bildschirmmitte zu sehen sind. Lass die Taste los, um die Zielerfassung aufzuheben.
 
-Zu Fuß kannst du auch beim Angriff mit der linken Maustaste oder der Leertaste einen Gegner in der Nähe erfassen. Das Ziel bleibt erfasst, wenn du den Angriff beendest oder die Maus bewegst. Drücke kurz die rechte Maustaste, um die Erfassung aufzuheben.
+Wenn du zu Fuß mit der linken Maustaste oder der Leertaste angreifst, kann die Zielhilfe automatisch einen Gegner in der Nähe erfassen. Das Ziel bleibt auch dann erfasst, wenn du nicht mehr angreifst oder die Maus bewegst. Drücke die rechte Maustaste und lass sie wieder los, um die Zielerfassung aufzuheben.
 
 Schließe das Fenster, um das Spiel zu beenden.
 
@@ -93,11 +93,11 @@ Schließe das Fenster, um das Spiel zu beenden.
 
 | Menü | Einstellungen (Standardwerte fett) |
 | --- | --- |
-| Anzeige | 720p, 1080p, **1440p**, 2160p · 30 oder **60 FPS** · **Fenstermodus** · **VSync aus** |
-| Grafik | **SMAA hoch** · **16× AF** · **6× Sichtweite** · **2× Verkehrs- und Fußgängerdichte** |
-| Erweitert | Upscaling und Frame-Generierung **aus** · Voreinstellung **Qualität** · Faktor **2×** |
+| Display (Anzeige) | 720p, 1080p, **1440p**, 2160p · 30 oder **60 FPS** · **Fenstermodus** · **VSync aus** |
+| Graphics (Grafik) | **SMAA hoch** · **16× anisotrope Filterung** · **6-fache Sichtweite** · **doppelte Verkehrs- und Fußgängerdichte** |
+| Advanced (Erweitert) | Upscaling und Frame-Generierung **aus** · Voreinstellung **Qualität** · Multiplikator **2×** |
 
-Das FPS-Limit gilt für gerenderte Bilder. Generierte Zwischenbilder beeinflussen die Spielzeit nicht. Bei aktivem Upscaling ist die Kantenglättung fest eingestellt. Das HUD bleibt in der Ausgabeauflösung.
+Das FPS-Limit gilt nur für gerenderte Bilder. Die zusätzlich erzeugten Zwischenbilder beschleunigen den Spielablauf nicht. Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD wird weiterhin in der Ausgabeauflösung angezeigt.
 
 <details>
 <summary>Startoptionen für eine Sitzung</summary>
@@ -108,7 +108,7 @@ Das FPS-Limit gilt für gerenderte Bilder. Generierte Zwischenbilder beeinflusse
 
 ## 🛠️ Aus dem Quellcode kompilieren
 
-Du benötigst die x64-Buildtools für C++20 aus Visual Studio, ein Windows SDK mit `fxc.exe` und `rc.exe` sowie Python ab 3.10 (getestet mit 3.12). Richte `GameFiles` wie oben beschrieben im Stammverzeichnis des Repositorys ein und führe diese Befehle in PowerShell aus.
+Du benötigst die Visual Studio-Buildtools für x64 mit C++20-Unterstützung, ein Windows SDK mit `fxc.exe` und `rc.exe` sowie Python ab 3.10 (getestet mit 3.12). Richte `GameFiles` wie oben beschrieben im Stammverzeichnis des Repositorys ein und führe diese Befehle in PowerShell aus.
 
 ```powershell
 python -m venv .venv
@@ -120,7 +120,7 @@ python -m venv .venv
 <details>
 <summary>Grafik-SDKs und Buildoptionen</summary>
 
-Standardmäßig rendert das Spiel in nativer Auflösung. Für Upscaling und Frame-Generierung lege die offiziellen SDKs samt Lizenzhinweisen in den folgenden Ordnern ab und führe `.\Build.ps1 -SdkRoot .\sdk` aus.
+Standardmäßig rendert das Spiel in nativer Auflösung. Um Upscaling und Frame-Generierung zu aktivieren, lege die offiziellen SDKs samt Lizenzhinweisen in den folgenden Ordnern ab und führe `.\Build.ps1 -SdkRoot .\sdk` aus.
 
 ```text
 sdk/
@@ -129,10 +129,10 @@ sdk/
 ```
 
 - `-Python` legt den Interpreter fest.
-- Verwende `-HostOnly`, wenn sich seit dem letzten vollständigen Build nur der C++-Host geändert hat. Änderungen am Übersetzer erfordern einen vollständigen Build.
-- `-RebuildLanguages` liest die privaten Tabellen in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) sowie `SourceHanSans.ttc` und `Rubik-VariableFont_wght.ttf` aus `Fonts/` im SDK-Stammverzeichnis. `-RebuildChinese` erstellt nur die beiden chinesischen Sprachpakete neu.
+- Verwende `-HostOnly`, wenn sich seit dem letzten vollständigen Build nur der C++-Host geändert hat. Änderungen am Codeübersetzer erfordern einen vollständigen Build.
+- `-RebuildLanguages` liest die nicht öffentlichen Übersetzungstabellen in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) sowie `SourceHanSans.ttc` und `Rubik-VariableFont_wght.ttf` aus `Fonts/` im SDK-Stammverzeichnis. `-RebuildChinese` erstellt nur die beiden chinesischen Sprachpakete neu.
 - `-Release` benötigt beide SDKs und alle fünf lokalen Sprachpakete. Das Skript prüft die Pakete und erstellt die ZIP-Datei mit 12 Sprachen in `Release`.
-- Zum Testen des Übersetzers installiere `unicorn==2.1.4` in der virtuellen Umgebung und führe `.\.venv\Scripts\python.exe tools\check_lift.py` aus. Der Test vergleicht die Ausführung von ARM- und Thumb-Code mit der jeweiligen x64-Übersetzung.
+- Um den Codeübersetzer zu testen, installiere `unicorn==2.1.4` in der virtuellen Umgebung und führe `.\.venv\Scripts\python.exe tools\check_lift.py` aus. Der Test vergleicht die Ergebnisse des ursprünglichen ARM- und Thumb-Codes mit denen des übersetzten x64-Codes.
 
 In bestehenden Arbeitsumgebungen kannst du auch `../GangstarWCH-Android` mit der APK und dem Datenordner `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` verwenden.
 
@@ -140,11 +140,11 @@ In bestehenden Arbeitsumgebungen kannst du auch `../GangstarWCH-Android` mit der
 
 ## 🧩 Kompatibilität
 
-Beim Build übersetzt der Codeübersetzer ARM- und Thumb-Befehle aus der Android-Bibliothek des Spiels (Version 3.1.2) in x64-Befehle. Der Windows-Host verwendet Direct3D 12, XAudio2 und Media Foundation. Android-Store, Abrechnung, Analyse- und Webdienste sind deaktiviert. Die Tests decken bislang nur einen Teil der Handlung und der GPU-Konfigurationen ab.
+Beim Kompilieren wandelt der Codeübersetzer ARM- und Thumb-Befehle aus der Android-Bibliothek des Spiels (Version 3.1.2) in x64-Befehle um. Der Windows-Host verwendet Direct3D 12, XAudio2 und Media Foundation. Der Android-Store, die Zahlungsabwicklung sowie die Analyse- und Webdienste des Spiels sind deaktiviert. Die Tests decken bislang nur einen Teil der Handlung und der GPU-Konfigurationen ab.
 
 ## ⚖️ Lizenz
 
-**Die [MIT-Lizenz](../../LICENSE) gilt nur für den in diesem Projekt selbst entwickelten Code der Kompatibilitätsschicht**, einschließlich Windows-Host, Codeübersetzer und Plattformadaptern.
+**Die [MIT-Lizenz](../../LICENSE) gilt nur für den Code der Kompatibilitätsschicht, den die Mitwirkenden dieses Projekts selbst entwickelt haben.** Dazu gehören der Windows-Host, der Codeübersetzer und die Plattformadapter.
 
 Sie gewährt keine Rechte an der APK, dem Datenpaket, dem ursprünglichen oder übersetzten Spielcode, dem Symbol, den Grafiken, den Schriftarten oder den lokalisierten Spieltexten. Für [Drittanbieterkomponenten](../../THIRD_PARTY_NOTICES.md) gelten eigene Lizenzen. Die ZIP-Datei enthält `LICENSE` und `licenses/`.
 
