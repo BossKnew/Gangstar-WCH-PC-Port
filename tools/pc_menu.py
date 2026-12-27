@@ -2,7 +2,7 @@
 from struct import pack, unpack_from
 import zlib
 
-from check_chinese_layout import rect
+from text_layout import rect
 from game_inputs import PACKS, ROOT, data_pack
 
 

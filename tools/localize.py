@@ -10,7 +10,7 @@ import string
 import unicodedata
 from io import BytesIO
 from fontTools.ttLib import TTFont
-from check_chinese_layout import verify_layout, visible
+from text_layout import verify_layout, visible
 from local_fonts import add_selector_and_chinese, build_ui_font, han
 from pc_menu import labels
 from game_inputs import PACKS, ROOT as root, data_pack
