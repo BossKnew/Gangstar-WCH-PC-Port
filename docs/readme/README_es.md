@@ -2,7 +2,7 @@
 
 <img src="../icon.png" alt="Ícono de Gangstar: West Coast Hustle" width="120" height="120">
 
-# Gangstar: West Coast Hustle for PC
+# Gangstar: West Coast Hustle para PC
 
 **Juega este clásico en Windows con teclado y mouse.**
 
