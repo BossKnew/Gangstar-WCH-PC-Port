@@ -2,7 +2,7 @@
 
 <img src="../icon.png" alt="Gangstar: West Coast Hustle 游戏图标" width="120" height="120">
 
-# 孤胆车神：西海岸行动 for PC
+# 孤胆车神：西海岸行动 PC 版
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
