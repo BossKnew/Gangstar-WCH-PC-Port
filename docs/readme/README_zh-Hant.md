@@ -2,7 +2,7 @@
 
 <img src="../icon.png" alt="Gangstar: West Coast Hustle 遊戲圖示" width="120" height="120">
 
-# 孤膽車神：西海岸行動 PC 版
+# 孤膽車神：西海岸風雲 PC 版
 
 **在 Windows 上用滑鼠和鍵盤重溫這款經典遊戲。**
 
