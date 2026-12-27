@@ -4,10 +4,6 @@
 !/.gitignore
 !/.gitattributes
 !/README.md
-!/README_es.md
-!/README_fr.md
-!/README_ja.md
-!/README_zh-Hans.md
 !/LICENSE
 !/LICENSE.md
 !/LICENSE.txt
@@ -35,6 +31,9 @@
 !/docs/gwch-01.jpg
 !/docs/gwch-02.jpg
 !/docs/icon.png
+!/docs/readme/
+/docs/readme/*
+!/docs/readme/README_*.md
 !/docs/player-guide.txt
 !/localization/
 /localization/*

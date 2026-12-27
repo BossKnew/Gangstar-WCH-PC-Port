@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Ícono de Gangstar: West Coast Hustle" width="120" height="120">
+<img src="../icon.png" alt="Ícono de Gangstar: West Coast Hustle" width="120" height="120">
 
 # Gangstar: West Coast Hustle for PC
 
@@ -10,9 +10,9 @@
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-[English](README.md) | **[Español](README_es.md)** | [Français](README_fr.md) | [日本語](README_ja.md) | [简体中文](README_zh-Hans.md)
+[English](../../README.md) | [Deutsch](README_de.md) | **[Español](README_es.md)** | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português (Brasil)](README_pt.md) | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
-<img src="docs/gwch-01.jpg" alt="Menú principal" width="49%"> <img src="docs/gwch-02.jpg" alt="Auto en el muelle con una rueda de la fortuna al fondo" width="49%">
+<img src="../gwch-01.jpg" alt="Menú principal" width="49%"> <img src="../gwch-02.jpg" alt="Auto en el muelle con una rueda de la fortuna al fondo" width="49%">
 
 </div>
 
@@ -144,8 +144,8 @@ Durante la compilación, el traductor convierte a x64 las instrucciones ARM y Th
 
 ## ⚖️ Licencia
 
-**La [licencia MIT](LICENSE) solo cubre el código original que el proyecto aporta a la capa de compatibilidad**. Esto incluye el componente de Windows, el traductor de código y los adaptadores de plataforma.
+**La [licencia MIT](../../LICENSE) solo cubre el código original que el proyecto aporta a la capa de compatibilidad**. Esto incluye el componente de Windows, el traductor de código y los adaptadores de plataforma.
 
-La licencia no otorga derechos sobre el APK, el paquete de datos, el código original o traducido del juego, el ícono, las ilustraciones, las fuentes ni los textos localizados. Los [componentes de terceros](THIRD_PARTY_NOTICES.md) conservan sus propias licencias. El ZIP incluye `LICENSE` y la carpeta `licenses/`.
+La licencia no otorga derechos sobre el APK, el paquete de datos, el código original o traducido del juego, el ícono, las ilustraciones, las fuentes ni los textos localizados. Los [componentes de terceros](../../THIRD_PARTY_NOTICES.md) conservan sus propias licencias. El ZIP incluye `LICENSE` y la carpeta `licenses/`.
 
 Este proyecto no oficial es independiente de Gameloft.

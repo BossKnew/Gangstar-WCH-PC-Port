@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Gangstar: West Coast Hustle 游戏图标" width="120" height="120">
+<img src="../icon.png" alt="Gangstar: West Coast Hustle 游戏图标" width="120" height="120">
 
 # 孤胆车神：西海岸行动 for PC
 
@@ -10,9 +10,9 @@
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-[English](README.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | **[简体中文](README_zh-Hans.md)**
+[English](../../README.md) | [Deutsch](README_de.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português (Brasil)](README_pt.md) | [Русский](README_ru.md) | **[简体中文](README_zh-Hans.md)** | [繁體中文](README_zh-Hant.md)
 
-<img src="docs/gwch-01.jpg" alt="游戏主菜单" width="49%"> <img src="docs/gwch-02.jpg" alt="海边栈桥上的汽车和远处的摩天轮" width="49%">
+<img src="../gwch-01.jpg" alt="游戏主菜单" width="49%"> <img src="../gwch-02.jpg" alt="海边栈桥上的汽车和远处的摩天轮" width="49%">
 
 </div>
 
@@ -144,8 +144,8 @@ sdk/
 
 ## ⚖️ 许可协议
 
-**[MIT 许可证](LICENSE) 仅适用于本项目贡献者原创的兼容层代码**，包括 Windows 宿主程序、代码转译工具和平台适配代码。
+**[MIT 许可证](../../LICENSE) 仅适用于本项目贡献者原创的兼容层代码**，包括 Windows 宿主程序、代码转译工具和平台适配代码。
 
-该许可不涵盖 APK、数据包、游戏原始代码及其转译结果、图标、美术资源、字体和本地化文本。[第三方组件](THIRD_PARTY_NOTICES.md) 沿用各自的许可证。发布包内附 `LICENSE` 文件和 `licenses/` 目录。
+该许可不涵盖 APK、数据包、游戏原始代码及其转译结果、图标、美术资源、字体和本地化文本。[第三方组件](../../THIRD_PARTY_NOTICES.md) 沿用各自的许可证。发布包内附 `LICENSE` 文件和 `licenses/` 目录。
 
 本项目为非官方移植，与 Gameloft 无隶属关系。

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/icon.png" alt="Icône de Gangstar: West Coast Hustle" width="120" height="120">
+<img src="../icon.png" alt="Icône de Gangstar: West Coast Hustle" width="120" height="120">
 
 # Gangstar: West Coast Hustle for PC
 
@@ -10,9 +10,9 @@
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
-[English](README.md) | [Español](README_es.md) | **[Français](README_fr.md)** | [日本語](README_ja.md) | [简体中文](README_zh-Hans.md)
+[English](../../README.md) | [Deutsch](README_de.md) | [Español](README_es.md) | **[Français](README_fr.md)** | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português (Brasil)](README_pt.md) | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
-<img src="docs/gwch-01.jpg" alt="Menu principal" width="49%"> <img src="docs/gwch-02.jpg" alt="Voiture sur la jetée avec une grande roue en arrière-plan" width="49%">
+<img src="../gwch-01.jpg" alt="Menu principal" width="49%"> <img src="../gwch-02.jpg" alt="Voiture sur la jetée avec une grande roue en arrière-plan" width="49%">
 
 </div>
 
@@ -144,8 +144,8 @@ Lors de la compilation, le traducteur convertit en x64 les instructions ARM et T
 
 ## ⚖️ Licence
 
-**La [licence MIT](LICENSE) s’applique uniquement au code original de la couche de compatibilité de ce projet**, notamment au programme hôte Windows, au traducteur de code et aux adaptateurs de plateforme.
+**La [licence MIT](../../LICENSE) s’applique uniquement au code original de la couche de compatibilité de ce projet**, notamment au programme hôte Windows, au traducteur de code et aux adaptateurs de plateforme.
 
-Elle ne confère aucun droit sur l’APK, les données du jeu, le code d’origine du jeu ou sa traduction, l’icône, les illustrations, les polices ou les textes localisés. Les [composants tiers](THIRD_PARTY_NOTICES.md) conservent leurs licences respectives. L’archive ZIP contient le fichier `LICENSE` et le dossier `licenses/`.
+Elle ne confère aucun droit sur l’APK, les données du jeu, le code d’origine du jeu ou sa traduction, l’icône, les illustrations, les polices ou les textes localisés. Les [composants tiers](../../THIRD_PARTY_NOTICES.md) conservent leurs licences respectives. L’archive ZIP contient le fichier `LICENSE` et le dossier `licenses/`.
 
 Ce portage non officiel est indépendant de Gameloft.
