@@ -87,8 +87,8 @@ struct FidelityFX final:Provider {
         d.motionVectors=ffxApiGetResourceDX12(f.motion);
         d.motionVectorScale={1,1};d.jitterOffset={f.jitterPixels[0],f.jitterPixels[1]};
         d.frameTimeDelta=f.dtMilliseconds;d.reset=f.resetHistory;
-        d.cameraNear=f.nearPlane;d.cameraFar=f.farPlane;
-        d.cameraFovAngleVertical=f.verticalFovRadians;d.viewSpaceToMetersFactor=.01f;
+        d.cameraNear=f.camera.nearPlane;d.cameraFar=f.camera.farPlane;
+        d.cameraFovAngleVertical=f.camera.fov;d.viewSpaceToMetersFactor=.01f;
     }
     bool evaluate(const Frame& f)override{
         ffxDispatchDescUpscale d{{FFX_API_DISPATCH_DESC_TYPE_UPSCALE}};

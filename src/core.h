@@ -23,7 +23,6 @@
 #include <array>
 #include <string>
 #include <map>
-#include <unordered_map>
 #include <set>
 #include <numeric>
 #include <fstream>
@@ -53,6 +52,13 @@ extern "C" {
     extern const U armMap[];
 }
 static constexpr U jenv=0x510000, clazz=0x511000, stackTop=0x7fff0000, stopVA=0x8000;
+// Shared addresses in libsanangeles.so 3.1.2.
+namespace guest {
+constexpr U gameApp=0x4a38d8, worldTime=0x4a3b7c; // Application and GS3DStuff::lastTime
+constexpr U menus=0x4a4bbc; // MenuManager::getInstance() static object
+constexpr U cameraManager=0x4a707c, objectManager=0x4a5bb0; // Pointers to the active managers
+constexpr U gameStateVtable=0x498098;
+}
 static B *ram;
 static const B **jumpTable;
 static U frame, draws, triangles, textures, gpuErrors;
@@ -96,7 +102,7 @@ static B* ptr(U p){return p?ram+p:nullptr;}
 static U offset(const void* p){return p?U((const B*)p-ram):0;}
 static U& w(U p){return *(U*)(ram+p);}
 static U selectedLanguage(){
-    const U manager=w(0x4a38d8+0x44); // Application::GetInstance()->StringManager
+    const U manager=w(guest::gameApp+0x44); // Application::GetInstance()->StringManager
     return manager?w(manager+4):0;
 }
 static CPU *current;

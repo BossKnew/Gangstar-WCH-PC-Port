@@ -110,7 +110,7 @@ struct Texture {
             memcpy(pixels+y*rowPitch,a.alpha.data()+(y+rect.y)*pitch+rect.x,wid);
         copyRegion(staging,start,DXGI_FORMAT_R8_UNORM,0,rect.x,rect.y,wid,rows,rowPitch);
     }
-    void image(U level,U x,U y,U wid,U h,U format,U type,U address,bool sub,const B* video=nullptr){
+    void image(U level,U x,U y,U wid,U h,U format,U type,U address,bool sub){
         if(!wid||!h)return;
         if(type!=GL_UNSIGNED_BYTE || (format!=GL_RGBA && format!=GL_ALPHA && format!=GL_RGB && format!=GL_LUMINANCE && format!=GL_LUMINANCE_ALPHA))
             fail("Unsupported texture %x / %x",format,type);
@@ -135,7 +135,7 @@ struct Texture {
         U pitch=(wid*4+255)&~255;
         ID3D12Resource* staging;U start;
         auto pixels=dx.upload(pitch*h,512,nullptr,&staging,&start);
-        const B* src=video?video:ptr(address);
+        const B* src=ptr(address);
         for(U j=0;j<h;j++){
             U* dst=(U*)(pixels+j*pitch);
             if(!src){memset(dst,0,wid*4);continue;}
@@ -188,7 +188,7 @@ static D3D12_RECT clip(){
     return {X(x),Y(y+h),X(x+w),Y(y)};
 }
 static map<array<U,3>,Q> stats;
-static void record(U id,U a=0,U b=0){if(verbose)++stats[{id,a,b}];}
+static void record(U id,U a=0,U b=0){++stats[{id,a,b}];}
 static void saveStats(const fs::path& p){
     FILE* f=_wfopen(p.c_str(),L"wb");if(!f)return;
     fprintf(f,"operation,arg0,arg1,count\n");

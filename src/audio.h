@@ -49,7 +49,7 @@ static void finish(){
     if(openedCOM)CoUninitialize();report("XAudio2 submissions %u",played);
 }
 }
-static U audioCall(const string& n,CPU& c,U){
+static U audioCall(const string& n,CPU& c){
     using namespace audio;
     U id=c.r[3];
     bool big=n.ends_with("Big")||n=="isMediaPlaying";

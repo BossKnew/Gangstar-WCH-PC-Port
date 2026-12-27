@@ -75,7 +75,6 @@ static const char* backendName(U id){
     if(id==XeSS)return "XeSS";
     return text::off.get();
 }
-static constexpr U menuManager=0x4a4bbc; // MenuManager::getInstance() static object
 
 static float value(Setting item){
     switch(item){
@@ -214,7 +213,7 @@ static void refresh(U panel){
 static void toggleFullscreen(){
     cycle(fullscreen,true);
     if(!ram || page!=2)return;
-    U panel=widget(menuManager,8);
+    U panel=widget(guest::menus,8);
     if(panel && ram[panel+0x10])refresh(panel);
 }
 static U select(U menu){
@@ -226,7 +225,7 @@ static U select(U menu){
     if(w(menu+0x6c)>=2 && w(menu+0x6c)<=4){
         // All three pages use the same Options state. Refresh in place.
         callG(0x2d5eb9,{menu,index,1});
-        refresh(widget(menuManager,8));
+        refresh(widget(guest::menus,8));
         return ~0u;
     }
     return 1; // enter the repurposed OptionControls state
@@ -263,8 +262,8 @@ static void menuCall(U address,CPU& c){
     U obj=c.r[0];
     switch(address){
     case 0x3001c:{
-        callG(0x2d3a65,{widget(menuManager,18),1,0,1});
-        refresh(widget(menuManager,8));
+        callG(0x2d3a65,{widget(guest::menus,18),1,0,1});
+        refresh(widget(guest::menus,8));
         break;
     }
     case 0x30020:refresh(obj);break;

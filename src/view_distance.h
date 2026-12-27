@@ -2,7 +2,7 @@
 // libsanangeles.so 3.1.2. GS3DStuff::updateVisibility also feeds Box2D
 // and spawning. Keep its camera and the view distance table unchanged.
 namespace viewDistance {
-static constexpr U cameraManager=0x4a707c, farOffset=0x174, frustumOffset=0x178;
+static constexpr U farOffset=0x174, frustumOffset=0x178;
 static constexpr U setFar=0x245581, setTransformState=0x245769, recalculateViewArea=0x245d89;
 static constexpr float worldFar=15000.f;
 static U camera=0, applied=0;
@@ -20,7 +20,7 @@ static float fogEnd(float original){
 static void begin(U active){
     const float scale=worldSettings.drawDistance;
     if(scale==1.f || !active)return;
-    U manager=w(cameraManager);
+    U manager=w(guest::cameraManager);
     if(!manager || w(manager+8)!=active || w(active+farOffset)!=bit_cast<U>(worldFar))return;
     camera=active;
     callG(setFar,{camera,bit_cast<U>(worldFar*scale)});

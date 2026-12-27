@@ -2,7 +2,8 @@
 // libsanangeles.so 3.1.2. All calls below are game actions, on the render
 // thread, after Win32 dispatch has finished. Floats use the game's ARM ABI.
 namespace pcInput {
-static constexpr U scripts=0x4a78cc,menus=0x4a4bbc,menuState=0x4a3be0;
+using guest::gameApp,guest::menus,guest::worldTime;
+static constexpr U scripts=0x4a78cc,menuState=0x4a3be0;
 // Temporary vectors and quaternions in reserved host/guest exchange memory.
 static constexpr U scratch=0x507000;
 static U bits(float v){return bit_cast<U>(v);}
@@ -37,8 +38,8 @@ static bool sideCall(){
 static Context context(){
     // The title runs a live 3D world. Only drive the active, unlocked game.
     U top=topState();
-    if(!top || w(top)!=0x498098 || w(menuState)!=5 || missionPrompt())return {};
-    U p=playerAddress(),ctrl=w(gameApp+0x48),hud=w(gameApp+0x4c),m=w(0x4a707c);
+    if(!top || w(top)!=guest::gameStateVtable || w(menuState)!=5 || missionPrompt())return {};
+    U p=playerAddress(),ctrl=w(gameApp+0x48),hud=w(gameApp+0x4c),m=w(guest::cameraManager);
     if(!valid(p,0x220) || !valid(ctrl,0x30) || !valid(m,0xb0) ||
        !valid(hud,0xd5) || ram[hud+0xd4] || callG(0x327a4d,{scripts}))return {};
     U camera=w(m+0x10);
@@ -132,7 +133,7 @@ struct AimZoom {
     float progress=0;
 
     bool current() const {
-        return w(0x4a707c)==manager && valid(manager,0x14) && w(manager+8)==scene &&
+        return w(guest::cameraManager)==manager && valid(manager,0x14) && w(manager+8)==scene &&
                valid(scene,0x16c) && w(scene+0x168)==applied;
     }
     void start(U previousLens=0){
@@ -355,7 +356,7 @@ static bool clearSight(U actor,const es::Vec& from,U object,const es::Vec& to){
     return clear || w(obstacle)==object;
 }
 static U sightTarget(){
-    U scene=w(game.manager+8),objects=w(0x4a5bb0); // GameObjectManager::s_gom
+    U scene=w(game.manager+8),objects=w(guest::objectManager); // GameObjectManager::s_gom
     U player=game.player+4,actor=game.car?game.car:player;
     if(!valid(scene,0x2c4) || !objects || !w(actor+0x10) || !w(actor+0x18))return 0;
     // Project the actual lock marker through the displayed camera, including

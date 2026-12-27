@@ -225,16 +225,17 @@ static void menu(const CarRadio& radio){
     U top=topState(),state=top?w(top):0,fx=w(menus+4);
     if(!valid(fx,0xe8))return;
     U depth=w(fx+0xe4);
-    if(state==0x498098 && w(menuState)==1){
+    const bool gameState=state==guest::gameStateVtable;
+    if(gameState && w(menuState)==1){
         if(pressed[VK_RETURN] || any_of(pointers.begin(),pointers.end(),
            [](Pointer p){return p.held;}))w(menuState)=3; // splash -> main menu
         return;
     }
     bool skip=pressed[VK_BACK];
     // The script publishes text ID 0x102a in slot 3 while skipping is allowed.
-    bool cinematic=state==0x498098 && callG(0x327a4d,{scripts});
+    bool cinematic=gameState && callG(0x327a4d,{scripts});
     bool film=cinematic && callG(0x2caf11,{menus,3})==0x102a; // MenuManager::getTextId
-    bool story=cinematic || state==0x498230 || (state==0x498098 && missionPrompt());
+    bool story=cinematic || state==0x498230 || (gameState && missionPrompt());
     if(story)advanceRequested=pressed[VK_RETURN] || pressed[VK_SPACE] || pressed[VK_LBUTTON];
     if(!film)skipDown=false;
     bool map=state==0x4982b0 && w(top+4)==1 && mapOpen(fx);

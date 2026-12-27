@@ -366,7 +366,7 @@ struct Renderer {
         const upscale::Extent size{pcOptions::width,pcOptions::height()};
         if(size!=outputSize || settings!=pcOptions::advanced)configure(size);
         if(needsRefresh && ram){
-            auto panel=pcOptions::widget(pcOptions::menuManager,8);
+            auto panel=pcOptions::widget(guest::menus,8);
             if(panel && ram[panel+0x10])pcOptions::refresh(panel);
             needsRefresh=false;
         }

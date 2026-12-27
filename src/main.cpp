@@ -13,8 +13,6 @@ static U windowedWidth;
 static HWND window=nullptr;
 static intro::Movie* startup;
 static bool driving=false;
-// Application singleton and GS3DStuff::lastTime in libsanangeles.so 3.1.2.
-static constexpr U gameApp=0x4a38d8, worldTime=0x4a3b7c;
 static void stabilizePhysics(){
     // GS3DStuff::update adds whole milliseconds to a 1/60 s accumulator.
     // Rounding can give 0/2 steps at 60 FPS or 1/3 at 30 FPS, visible as
@@ -22,7 +20,7 @@ static void stabilizePhysics(){
     // Undo the previous offset first so time never drifts or gets discarded.
     static float offset=0.f;
     constexpr float halfStep=.5f/60.f,limit=.004f;
-    U& accumulator=w(gameApp+0x60);
+    U& accumulator=w(guest::gameApp+0x60);
     const float remaining=bit_cast<float>(accumulator)-offset;
     offset=clamp(halfStep-remaining,-limit,limit);
     accumulator=bit_cast<U>(remaining+offset);
@@ -42,7 +40,7 @@ static bool inVehicle(){
 // of the host's Present timing. Offsets are specific to libsanangeles.so 3.1.2.
 static void logGameTime(FILE* csv){
     constexpr U ticksPerFrame=0x4a3a48;
-    fprintf(csv,",%u,%u,%u",w(ticksPerFrame),w(worldTime),w(gameApp+0x64));
+    fprintf(csv,",%u,%u,%u",w(ticksPerFrame),w(guest::worldTime),w(guest::gameApp+0x64));
     U player=playerAddress(),body=player?w(player+0xd8):0;
     // The on-foot body stays parked at the door while the vehicle moves.
     U car=driving && player?w(player+0xe0):0;
@@ -51,7 +49,7 @@ static void logGameTime(FILE* csv){
         fprintf(csv,",%.6f,%.6f",bit_cast<float>(w(body+4)),bit_cast<float>(w(body+8)));
     else fputs(",,",csv);
     population::sample(csv);
-    U manager=w(0x4a707c);
+    U manager=w(guest::cameraManager);
     U camera=pcInput::valid(manager,0x18)?w(manager+0x14):0;
     if(pcInput::valid(camera,0x1c) && pcInput::valid(player,0x12c))
         fprintf(csv,",%u,%.7f,%u",w(manager+0x10),mouseLook::facing(camera),w(player+0x128));
@@ -259,6 +257,22 @@ static void startGame(bool offscreen,bool hidden,bool debug,U limit,bool playInt
     if(readyAt)startTime+=now()-readyAt;
     startup=nullptr;
 }
+static void shutdownGame(const string& tag,FILE* csv=nullptr){
+    dx.shutdown(tag);
+    audio::finish();
+    if(csv){
+        report("Draw distance scale=%.9g applied frames=%u",worldSettings.drawDistance,viewDistance::applied);
+        const auto& haze=worldSettings.effectiveHaze();
+        report("Distance haze %.2f preset=%s start=%.0f softness=%.0f halfDistance=%.0f",
+            haze.curve.opacity,haze.key.data(),haze.curve.start,haze.curve.softness,haze.curve.halfDistance);
+        if(verbose)es::saveStats(gameRoot/(tag+"-gl.csv"));
+        report("complete frames=%u textures=%u pipelines=%zu unsupported=%u",frame,textures,dx.states.size(),gpuErrors);
+        fclose(csv);
+    }
+    fclose(logfp);logfp=nullptr;
+    if(window)DestroyWindow(window);
+    timeEndPeriod(1);
+}
 int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
     double launchTime=now();
     wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);
@@ -335,10 +349,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
     if(stepClock){stepHz=fpsCap?fpsCap:defaultFps;fpsCap=0;}
     timeBeginPeriod(1);
     startGame(offscreen,hidden,debug,limit,!skipIntro && (!testing||introFrames),introFrames,tag,launchTime);
-    if(closing){
-        dx.shutdown(tag);audio::finish();if(window)DestroyWindow(window);
-        timeEndPeriod(1);fclose(logfp);return 0;
-    }
+    if(closing){shutdownGame(tag);return 0;}
     if(fpsCap)SetThreadPriority(GetCurrentThread(),THREAD_PRIORITY_ABOVE_NORMAL);
     FILE* csv=_wfopen((gameRoot/(tag+".csv")).c_str(),L"wb");
     if(!csv)fail("Unable to create timing log");
@@ -354,7 +365,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         previousBegin=begin;
         if(frame){
             U top=pcInput::topState();
-            dx.begin(top && w(top)==0x498098 && w(pcInput::menuState)==5);
+            dx.begin(top && w(top)==guest::gameStateVtable && w(pcInput::menuState)==5);
         }
         const bool vehicle=inVehicle();
         if(vehicle!=driving){
@@ -377,13 +388,12 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         }
         if(pcInput::pressed[VK_F11])pcOptions::toggleFullscreen();
         pcInput::update(float(dt));
-        const U previousWorldTime=w(worldTime);
+        const U previousWorldTime=w(guest::worldTime);
         callG(GameRenderer_nativeRender,{jenv,clazz});
         pcInput::end();
-        if(w(worldTime)!=previousWorldTime)stabilizePhysics();
-        string capture=tag+"-"+to_string(frame)+".bmp";
-        bool shot=shots.count(frame)||requestShot;requestShot=false;
-        dx.finish(shot?capture.c_str():nullptr);
+        if(w(guest::worldTime)!=previousWorldTime)stabilizePhysics();
+        const bool shot=exchange(requestShot,false) || shots.contains(frame);
+        dx.finish(shot?(tag+"-"+to_string(frame)+".bmp").c_str():nullptr);
         applyWindowMode(window);
         double end=now();
         fprintf(csv,"%u,%.4f,%.4f,%.4f,%u,%u,%u,%u,%u,%d,%.4f,%.4f,%d",frame,(end-origin)*1000,(end-last)*1000,(end-begin-pacedWait)*1000,
@@ -396,14 +406,6 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
 
     }
     pcInput::reset();
-    dx.shutdown(tag);audio::finish();
-    report("Draw distance scale=%.9g applied frames=%u",worldSettings.drawDistance,viewDistance::applied);
-    const auto& haze=worldSettings.effectiveHaze();
-    report("Distance haze %.2f preset=%s start=%.0f softness=%.0f halfDistance=%.0f",
-        haze.curve.opacity,haze.key.data(),haze.curve.start,haze.curve.softness,haze.curve.halfDistance);
-    if(verbose)es::saveStats(gameRoot/(tag+"-gl.csv"));
-    report("complete frames=%u textures=%u pipelines=%zu unsupported=%u",frame,textures,dx.states.size(),gpuErrors);
-    fclose(csv);fclose(logfp);logfp=nullptr;
-    if(window)DestroyWindow(window);timeEndPeriod(1);
+    shutdownGame(tag,csv);
     return 0;
 }

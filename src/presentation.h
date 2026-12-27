@@ -70,7 +70,7 @@ inline void Renderer::configure(upscale::Extent size){
         }
 #endif
         internal=up->selectSize(size,settings.qualityMode);
-        upscale::Config c{dev.Get(),queue.Get(),internal,size,rgba,DXGI_FORMAT_R32_FLOAT};
+        upscale::Config c{dev.Get(),queue.Get(),internal,size};
         if(!internal.width || !internal.height || internal.width>size.width || internal.height>size.height || !up->setup(c)){
             if(!settings.superResolution)fail("Invalid native size");
             reject(false);teardown();continue;
@@ -145,8 +145,8 @@ inline void Renderer::composeTemporal(bool beforeHud){
     f.resetHistory=history.reset || f.dtMilliseconds>200;
     if(f.resetHistory)f.dtMilliseconds=1000.f/(fpsCap?fpsCap:defaultFps);
     lastTime=t;
-    f.camera=history.camera;f.nearPlane=f.camera.nearPlane;f.farPlane=f.camera.farPlane;
-    f.verticalFovRadians=f.camera.fov;f.jitterPixels[0]=history.jitter[0];f.jitterPixels[1]=history.jitter[1];
+    f.camera=history.camera;
+    f.jitterPixels[0]=history.jitter[0];f.jitterPixels[1]=history.jitter[1];
     bool ready=beforeHud && sceneDraws && history.valid && f.temporalReady();
     if(settings.superResolution){
         barrier(scene.Get(),rt,read);

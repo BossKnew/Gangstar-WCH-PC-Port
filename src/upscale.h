@@ -14,7 +14,6 @@ struct Config {
     ID3D12Device* device;
     ID3D12CommandQueue* queue;
     Extent render,output;
-    DXGI_FORMAT colorFormat,depthFormat;
 };
 struct Frame {
     ID3D12GraphicsCommandList* commands;
@@ -23,12 +22,11 @@ struct Frame {
     UINT64 number=0;
     float dtMilliseconds=0;
     float jitterPixels[2]{};
-    float nearPlane=0,farPlane=0,verticalFovRadians=0;
     Camera camera{};
     bool resetHistory=true;
     bool temporalReady() const {
-        return motion && color && depth && output && nearPlane>0 && farPlane>nearPlane &&
-            verticalFovRadians>0 && dtMilliseconds>0;
+        return motion && color && depth && output && camera.nearPlane>0 &&
+            camera.farPlane>camera.nearPlane && camera.fov>0 && dtMilliseconds>0;
     }
 };
 // Temporal inputs are NON_PIXEL_SHADER_RESOURCE, the separate output is UAV.

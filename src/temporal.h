@@ -31,7 +31,7 @@ struct TemporalHistory {
     bool capture(const float* projection){
         using namespace DirectX;
         if(valid)return true;
-        U manager=w(viewDistance::cameraManager);
+        U manager=w(guest::cameraManager);
         if(!manager)return false;
         U address=w(manager+8);
         if(address<0x1000000 || address>heapEnd-0x23c || projection[11]!=1.f || projection[5]<=0)return false;

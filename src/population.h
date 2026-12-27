@@ -77,7 +77,7 @@ static bool canTake(U model,U slot){
 }
 // Test runs only. Read the same counters as canSpawn, not scene draws.
 static void sample(FILE* csv){
-    U manager=w(0x4a5bb0); // GameObjectManager::s_gom
+    U manager=w(guest::objectManager); // GameObjectManager::s_gom
     auto valid=[](U p,U bytes){return p>=0x1000010 && p<=heapEnd-bytes && w(p-8)==0x47574348;};
     U counts=valid(manager,0x41c)?w(manager+0x418):0;
     if(!valid(counts,0x48))fputs(",,,,",csv);

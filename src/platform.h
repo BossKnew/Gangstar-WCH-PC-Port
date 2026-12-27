@@ -33,12 +33,15 @@ static string formatG(CPU& c,const char* fmt,unsigned first,U va=0){
     }
     return out;
 }
+static constexpr U fileBase=0x580000,fileStride=128;
 static vector<FILE*> handles;
+static U fileIndex(U id){return (id-fileBase)/fileStride;}
 static FILE* fileG(U id){
     if(id>=obj__sF && id<obj__sF+4096)return id==obj__sF?stdin:logfp;
-    if(id<0x580000 || (id-0x580000)/128>=handles.size() || !handles[(id-0x580000)/128])
+    const U i=fileIndex(id);
+    if(id<fileBase || i>=handles.size() || !handles[i])
         fail("Bad file handle %x from %x",id,current->r[14]);
-    return handles[(id-0x580000)/128];
+    return handles[i];
 }
 static string basenameG(string name){
     auto k=name.find_last_of("\\/");
@@ -89,7 +92,7 @@ static U filenameOpen(const string& req,const char* mode){
     if(i==handles.size())handles.push_back(nullptr);
     handles[i]=fp;
     if(i>=4096)fail("File limit");
-    return 0x580000+U(i)*128;
+    return fileBase+U(i)*fileStride;
 }
 static uint64_t random48=0x1234abcd330e;
 static double startTime;
@@ -167,7 +170,7 @@ static U platform(CPU& c,Import id){
         memcpy(ram+a,tmp.data(),tmp.size());return 0;
     }
     case I_fopen:return filenameOpen(str(a),str(b));
-    case I_fclose:{auto f=fileG(a);if(f==logfp || f==stdin)return 0;handles[(a-0x580000)/128]=nullptr;return fclose(f);}
+    case I_fclose:{auto f=fileG(a);if(f==logfp || f==stdin)return 0;handles[fileIndex(a)]=nullptr;return fclose(f);}
     case I_fseek:return fseek(fileG(a),int(b),d);
     case I_ftell:return ftell(fileG(a));
     case I_feof:return feof(fileG(a));
@@ -235,7 +238,7 @@ static U platform(CPU& c,Import id){
 }
 struct Method {string name,sig;int hits=0;};
 static vector<Method> methods(1);
-static U audioCall(const string&,CPU&,U);
+static U audioCall(const string&,CPU&);
 static U java(CPU& c,U id){
     U b=c.r[1],d=c.r[2],e=c.r[3];
     switch(id){
@@ -256,7 +259,7 @@ static U java(CPU& c,U id){
             if(n=="IsVideoPlayDone")return 1;
             if(!n.empty() && method.sig.ends_with("Ljava/lang/String;"))return stringG("");
             if(n.find("Sound")!=string::npos||n.find("Volume")!=string::npos||n.find("Media")!=string::npos||n.find("Pitch")!=string::npos)
-                return audioCall(n,c,id);
+                return audioCall(n,c);
             // APK classes.dex uses English=0, initial m_playMode=0 and isDemo()=false.
             return 0;
         }
