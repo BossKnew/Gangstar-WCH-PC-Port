@@ -1,5 +1,6 @@
 #pragma once
 #include "core.h"
+#include <limits>
 
 static string formatG(CPU& c,const char* fmt,unsigned first,U va=0){
     auto next=[&](){if(!va)return c.arg(first++);U n=w(va);va+=4;return n;};
@@ -97,6 +98,15 @@ static Q clockMicros(){
     const Q elapsed=stepHz?Q(frame)*1000000/stepHz:Q((now()-startTime)*1000000.0);
     return 1700000000000000ull+elapsed;
 }
+// The ARM helpers truncate toward zero, saturate overflow and return zero
+// for NaN. Test the bounds before casting, including 2^64 for uint64_t.
+template<class Int> static Int aeabiTrunc(double value){
+    using Range=numeric_limits<Int>;
+    if(isnan(value))return 0;
+    if(value<=double(Range::lowest()))return Range::lowest();
+    if(value>=double(Range::max()))return Range::max();
+    return Int(value);
+}
 static U platform(CPU& c,Import id){
     U a=c.r[0],b=c.r[1],d=c.r[2],e=c.r[3];
     switch(id){
@@ -192,15 +202,16 @@ static U platform(CPU& c,Import id){
     }
     case I___aeabi_uidiv:case I___aeabi_uidivmod:if(!b)return 0;c.r[1]=a%b;return a/b;
     case I___aeabi_lmul:return c.ret64(c.wide(0)*c.wide(2));
-    case I___aeabi_f2uiz:return U(clamp(double(c.f(0)),0.0,4294967295.0));
+    case I___aeabi_f2iz:return U(aeabiTrunc<int32_t>(c.f(0)));
+    case I___aeabi_f2uiz:return aeabiTrunc<U>(c.f(0));
     case I___aeabi_f2d:return c.retD(c.f(0));
     case I___aeabi_d2f:return bit_cast<U>(float(c.dbl(0)));
     case I___aeabi_i2d:return c.retD(int(a));
     case I___aeabi_ui2d:return c.retD(a);
     case I___aeabi_ul2d:return c.retD(double(c.wide(0)));
-    case I___aeabi_d2iz:return U(int(c.dbl(0)));
-    case I___aeabi_d2uiz:return U(c.dbl(0));
-    case I___aeabi_d2ulz:return c.ret64(Q(c.dbl(0)));
+    case I___aeabi_d2iz:return U(aeabiTrunc<int32_t>(c.dbl(0)));
+    case I___aeabi_d2uiz:return aeabiTrunc<U>(c.dbl(0));
+    case I___aeabi_d2ulz:return c.ret64(aeabiTrunc<Q>(c.dbl(0)));
     case I___aeabi_dcmpun:return isnan(c.dbl(0))||isnan(c.dbl(2));
     case I___aeabi_dcmpeq:return c.dbl(0)==c.dbl(2);
     case I___aeabi_dcmpge:return c.dbl(0)>=c.dbl(2);

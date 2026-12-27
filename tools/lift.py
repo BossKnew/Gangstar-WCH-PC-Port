@@ -104,6 +104,7 @@ with open(out/'imports.h','w') as h:
 # rbp=CPU*, r12=dispatch, r14=RAM. ecx/r11 are scratch. LR and SP stay live.
 R = (0,2,3,6,7,8,9,10, -1,-1,-1,-1,-1,15,13,-1)
 C,T,LR,SP,MEM = 1,11,13,15,14
+FLAGS = 20 # CPU.flags at byte offset 80
 code = bytearray()
 emit = code.extend
 def asm(h): emit(bytes.fromhex(h))
@@ -152,8 +153,40 @@ def mem(r,idx,off,ld,size=4,sign=False):
     addr(r,MEM,idx,off,0x8b if ld else 0x89,size,sign)
 def markzero(r): rr(0x85,r,r)
 def addflags(): code.append(0xf5) # x86 CF represents ARM borrow (!C)
-def move_nz(d,s):
-    mov(d,s);markzero(d)
+def flags_live(after,limit):
+    # Only elide flag preservation within a straight-line Thumb sequence.
+    # ADC/SBC consume C, and branches can reach other flag consumers.
+    for at in range(after,limit,2):
+        x=half(at)
+        if (0x1800<=x<0x2000 or 0x2800<=x<0x4000 or
+                0x4240<=x<0x4300 or 0x4500<=x<0x4600):
+            return False # ADD/SUB, CMP, NEG, CMN overwrite NZCV
+        if x>=0xf000 or 0x4780<=x<0x4800:
+            return False # BL/BLX: AAPCS does not pass flags between functions
+        if (0x4140<=x<0x41c0 or 0x4700<=x<0x4780 or x>=0xd000 or
+                0xbd00<=x<0xbe00 or (0x4400<=x<0x4700 and x&0x87==0x87)):
+            break
+    return True
+def save_cv():
+    asm('0f 90 c1 0f 92 c5') # seto cl; setc ch
+def restore_cv(carry=True):
+    # LAHF captures the new N/Z. Logical operations clear CF, so merge
+    # the saved !C from CH. For shifts CF already holds the new !C.
+    # ADD 127 overflows exactly when CL was 1. SAHF leaves OF alone.
+    mov(T,0)
+    asm('9f')
+    if carry: asm('08 ec') # or ah,ch
+    asm('80 c1 7f 9e')
+    mov(0,T)
+def update_nz(d):
+    save_cv();markzero(d);restore_cv()
+def short_jump(op):
+    emit((op,0))
+    return len(code)-1
+def bind(pos):
+    distance=len(code)-pos-1
+    assert 0<=distance<=127
+    code[pos]=distance
 def add3(d,a,b,sub):
     if d==b and d!=a:
         if sub: mov(T,a);rr(0x29,T,b);mov(d,T)
@@ -166,15 +199,31 @@ def add3(d,a,b,sub):
 # branches stay inside this section, including indirect virtual calls.
 asm('53 55 56 57 41 54 41 55 41 56 41 57 48 89 cd 4c 8b 75 40 4c 8b 65 48')
 for n,r in enumerate(R):
-    if r>=0: ctx(r,n)
+    if r>0: ctx(r,n)
+ctx(C,0)
+ctx(0,FLAGS)                      # LAHF in AH, overflow in AL
 ctx(T,15)
+enter=short_jump(0xeb)
 # r11d = VA. Each aligned halfword maps to a pointer in an immutable table.
 dispatch = len(code)
-asm('41 81 fb 00 00 40 00 73 08 41 83 e3 fe 43 ff 24 9c')
+# The bounds check and Thumb bit removal must not change guest flags.
+mov(C,0)
+asm('9f 0f 90 c0')                       # lahf; seto al
+bind(enter)
+asm('41 81 fb 00 00 40 00')             # cmp r11d,0x400000
+outside=short_jump(0x73)
+asm('41 83 e3 fe 04 7f 9e')             # and r11d,-2; add al,127; sahf
+mov(0,C)
+asm('43 ff 24 9c')
+bind(outside)
+asm('04 7f 9e')
+mov(0,C)
 leave = len(code)
 for n,r in enumerate(R):
     if r>=0: ctx(r,n,False)
 ctx(T,15,False)
+asm('9f 0f 90 c0 0f b7 c0')       # lahf; seto al; movzx eax,ax
+ctx(0,FLAGS,False)
 asm('41 5f 41 5e 41 5d 41 5c 5f 5e 5d 5b c3')
 def jmp(off):
     code.append(0xe9);emit(i32(off-len(code)-4))
@@ -202,15 +251,52 @@ def soft(name):
         else: emit((15,0x93 if name.endswith('e') else 0x97,0xc0))
     elif name=='i2f': asm('f3 0f 2a c0 66 0f 7e c0')
     elif name=='ui2f': asm('f3 48 0f 2a c0 66 0f 7e c0')
-    elif name=='f2iz': asm('66 0f 6e c0 f3 0f 2c c0')
+    elif name=='f2iz':
+        # CVTTSS2SI returns INT_MIN for all invalid inputs. Keep the raw
+        # float in r0 so the host can distinguish overflow, NaN and -2^31.
+        asm('66 0f 6e c0 f3 0f 2c c8')
+        alu(C,0x80000000,7)
+        normal=short_jump(0x75)
+        imm(T,traps['__aeabi_f2iz']);jmp(leave)
+        bind(normal)
+        mov(0,C)
     else: return False
     return True
-def shift(d,a,k,kind):
+def shift_imm(d,k,kind):
+    rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),k))
+def shift(d,a,k,kind,keep):
     mov(d,a)
-    if k==0 and kind==4: markzero(d);return
+    if k==0 and kind==4:
+        if keep: update_nz(d)
+        return
+    if keep: asm('0f 90 c1') # seto cl
     if k==0: # LSR / ASR #32
-        rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),31));k=1
-    rex(0,d);emit((0xc1,192|(kind<<3)|(d&7),k));addflags()
+        shift_imm(d,31,kind);k=1
+    shift_imm(d,k,kind)
+    if keep: addflags();restore_cv(carry=False)
+def shift_reg(d,a,kind):
+    # Thumb uses Rs[7:0]. Save !C for a zero count and V for all counts.
+    mov(C,a)
+    asm('41 0f 90 c3 0f 92 c5 84 c9') # seto r11b; setc ch; test cl,cl
+    zero=short_jump(0x74)
+    if kind!=1:
+        asm('80 f9 20') # cmp cl,32
+        small=short_jump(0x72)
+        if kind!=7:
+            exact=short_jump(0x74)
+            imm(d,0) # logical shifts beyond 32 also shift out a zero
+            bind(exact)
+        shift_imm(d,31,kind)
+        asm('b1 01') # finish a shift by 32 with a one-bit shift
+        bind(small)
+    rex(0,d);emit((0xd3,192|(kind<<3)|(d&7)))
+    if kind==1:
+        # ROR by a nonzero multiple of 32 still sets C to result[31].
+        rex(0,d);emit((0x0f,0xba,0xe0|(d&7),31)) # bt d,31
+    asm('0f 93 c5') # setnc ch
+    bind(zero)
+    asm('44 88 d9') # mov cl,r11b
+    markzero(d);restore_cv()
 
 # One 12-sheet row per language. Keep the style fields at +158..+167
 # intact and append the extra rows at +168, expanding the sole allocation.
@@ -218,7 +304,7 @@ managerSize = 0x168 + 12*4*len(PACKS)
 pack_access = {0x335404:0x5808, 0x335418:0x5808,  # loaded?
                0x33573a:0x589c, 0x335766:0x589c, 0x335782:0x505a, # unload
                0x335a32:0x5019, 0x335b9e:0x592b}  # load, getString
-def thumb(x):
+def thumb(x,limit=0):
     d,a,b=R[x&7],R[(x>>3)&7],R[(x>>6)&7]
     r=R[(x>>8)&7];k=x&255
     if pc in pack_access:
@@ -235,7 +321,7 @@ def thumb(x):
         assert x==0x1c20
         imm(T,0)
         for off in range(0x168,managerSize,4): mem(T,R[4],off,False)
-        mov(R[0],R[4])
+        mov(R[0],R[4]);alu(R[0],0,0);addflags()
     elif pc in (0x335434,0x335cb0,0x335d7c):
         assert x in (0x2c07,0x2d07)
         addr(r,MEM,disp=languageCount,op=0x3b)
@@ -287,6 +373,7 @@ def thumb(x):
         # Several locales share the font01 filename with different outlines.
         # Use the original ClearFonts + preload path before updating labels.
         assert x==0x2800
+        alu(R[0],0,7)
         branch(0x2d8b6a)
     elif pc==0x3909dc:
         # gameswf::texture_cache::reset can invalidate the region table
@@ -337,7 +424,7 @@ def thumb(x):
         assert x==0x2b14
         addr(R[3],MEM,disp=spawnThreshold,op=0x3b)
     elif x<0x1800:
-        shift(d,a,(x>>6)&31,(4,5,7)[x>>11])
+        shift(d,a,(x>>6)&31,(4,5,7)[x>>11],flags_live(pc+2,limit))
     elif x<0x2000:
         sub=x&512
         if x&1024:
@@ -347,25 +434,21 @@ def thumb(x):
         else: add3(d,a,b,sub)
     elif x<0x4000:
         op=(x>>11)&3
-        if not op: imm(r,k);markzero(r)
+        if not op:
+            imm(r,k)
+            if flags_live(pc+2,limit): update_nz(r)
         else:
             alu(r,k,(0,7,0,5)[op])
             if op==2: addflags()
     elif x<0x4400:
         op=(x>>6)&15
+        keep=op in (0,1,8,12,13,14,15) and flags_live(pc+2,limit)
+        if keep: save_cv()
         if op in (0,1,8,10,11,12):
             if op!=11: rr({0:0x21,1:0x31,8:0x85,10:0x39,12:9}[op],d,a)
             if op==11: mov(T,d);rr(1,T,a);addflags()
         elif op in (2,3,4,7):
-            mov(C,a)
-            if op!=7:
-                # ASR saturates at 31. Large logical shifts produce zero.
-                asm('0f b6 c9 83 f9 20 72 05')
-                imm(C,31 if op==4 else 32)
-                if op!=4:
-                    asm('83 f9 20 75 06');imm(d,0);emit([0x90]*(6-(5+int(d>=8))))
-            rex(0,d);emit((0xd3,192|({2:4,3:5,4:7,7:1}[op]<<3)|(d&7)))
-            markzero(d)
+            shift_reg(d,a,{2:4,3:5,4:7,7:1}[op])
         elif op==5: addflags();rr(0x11,d,a);addflags()
         elif op==6: rr(0x19,d,a)
         elif op==9: mov(d,a);rex(0,d);emit((0xf7,0xd8|(d&7)))
@@ -373,6 +456,7 @@ def thumb(x):
         elif op==14: mov(T,a);asm('41 f7 d3');rr(0x21,d,T)
         elif op==15: mov(d,a);rex(0,d);emit((0xf7,0xd0|(d&7)));markzero(d)
         else: raise ValueError(hex(x))
+        if keep: restore_cv()
     elif x<0x4800:
         op=x>>8&3;n=(x&7)|((x>>4)&8);m=x>>3&15
         if op==3:
@@ -380,7 +464,7 @@ def thumb(x):
             if x&128: imm(LR,pc+3)
             bx(T)
         elif op==2:
-            if n==m: return
+            if n==m and n!=15: return
             v=reg(m,T)
             if n==15: bx(v)
             else: write(n,v)
@@ -535,13 +619,15 @@ for first,last in zip(order,order[1:]):
             val=ins&255;rot=2*(ins>>8&15)
             adj=((val>>rot)|(val<<(32-rot)))&0xffffffff
             addr(0,0,None,-adj)
-            branch((first+12+word(first+16))&0xfffffffe)
+            target=(first+12+word(first+16))&0xffffffff
+            imm(T,target);write(12,T) # the ARM veneer branches via ip
+            branch(target&~1)
         continue
     pc=first
     while pc<last:
         x=half(pc)
         offsets[(pc-start)//2]=len(code)
-        thumb(x)
+        thumb(x,last)
         # gameswf::glyph_texture_cache::add_glyph_region. The cache slot has
         # been assigned and FT_Load_Char has left both the bitmap and outline
         # in r6. Observe only successful insertions, before the copy/filter.

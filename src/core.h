@@ -38,6 +38,7 @@ struct CPU {
     U r[16]{};
     B *mem;
     const B **table;
+    U flags=0x100; // Saved LAHF byte and OF bit. x86 CF is inverted ARM C.
     U arg(unsigned i) const {return i<4?r[i]:*(U*)(mem+r[13]+4*(i-4));}
     float f(unsigned i) const {return bit_cast<float>(arg(i));}
     Q wide(int i) const {return Q(arg(i))|(Q(arg(i+1))<<32);}
@@ -45,7 +46,7 @@ struct CPU {
     U ret64(Q q){r[1]=U(q>>32);return U(q);}
     U retD(double d){return ret64(bit_cast<Q>(d));}
 };
-static_assert(offsetof(CPU,table)==72 && sizeof(void*)==8);
+static_assert(offsetof(CPU,table)==72 && offsetof(CPU,flags)==80 && sizeof(void*)==8);
 extern "C" {
     void armRun(CPU*);
     extern const B armTrap[];
