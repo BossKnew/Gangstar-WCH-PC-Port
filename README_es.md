@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -132,6 +132,7 @@ sdk/
 - Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
 - `-RebuildLanguages` usa las traducciones privadas de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
 - `-Release` requiere los dos SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
+- Para probar el traductor, instala `unicorn==2.1.4` en el entorno virtual y ejecuta `.\.venv\Scripts\python.exe tools\check_lift.py`. La prueba compara el código ARM y Thumb con su traducción a x64.
 
 También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.
 
@@ -139,7 +140,7 @@ También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta
 
 ## 🧩 Compatibilidad
 
-El traductor está diseñado para la biblioteca ARM de la versión 3.1.2. La aplicación de Windows usa Direct3D 12, XAudio2 y Media Foundation. La tienda de Android, los pagos, la telemetría y los servicios web están desactivados. Faltan por probar partes de la historia y algunas configuraciones de GPU.
+Durante la compilación, el traductor convierte a x64 las instrucciones ARM y Thumb de la biblioteca del juego para Android (versión 3.1.2). La aplicación de Windows usa Direct3D 12, XAudio2 y Media Foundation. La tienda de Android, los pagos, la telemetría y los servicios web están desactivados. Faltan por probar partes de la historia y algunas configuraciones de GPU.
 
 ## ⚖️ Licencia
 

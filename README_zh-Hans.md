@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版版本号](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版版本号](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -132,6 +132,7 @@ sdk/
 - `-HostOnly` 适用于完整构建后仅修改了 C++ 宿主程序的情况。修改转译器后需要重新完整构建。
 - `-RebuildLanguages` 会读取 `localization/` 下的五套非公开翻译表（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`），以及 SDK 根目录 `Fonts/` 下的 `SourceHanSans.ttc` 和 `Rubik-VariableFont_wght.ttf`。`-RebuildChinese` 可单独重建简繁中文。
 - `-Release` 需要两个 SDK 和五套本地语言包。脚本会校验语言包，并在 `Release` 目录生成 12 语版 ZIP。
+- 如需验证转译结果，可在虚拟环境中安装 `unicorn==2.1.4`，然后运行 `.\.venv\Scripts\python.exe tools\check_lift.py`。脚本会对比 ARM、Thumb 原始代码与转译后 x64 代码的执行结果。
 
 如果 `../GangstarWCH-Android` 下已有 APK 和 `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` 数据目录，可沿用该目录结构。
 
@@ -139,7 +140,7 @@ sdk/
 
 ## 🧩 兼容性
 
-转译器针对 3.1.2 版的 ARM 库开发。Windows 宿主程序使用 Direct3D 12、XAudio2 和 Media Foundation。安卓商店、支付、统计分析和网络服务均已停用。测试尚未覆盖全部剧情和所有显卡配置。
+构建时，转译器会将安卓版游戏（3.1.2）中的 ARM 和 Thumb 指令转译为 x64 指令。Windows 宿主程序使用 Direct3D 12、XAudio2 和 Media Foundation。安卓商店、支付、统计分析和网络服务均已停用。测试尚未覆盖全部剧情和所有显卡配置。
 
 ## ⚖️ 许可协议
 

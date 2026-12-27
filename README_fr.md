@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sur Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Version PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -132,6 +132,7 @@ sdk/
 - Utilisez `-HostOnly` si vous avez modifié uniquement le programme hôte Windows en C++ depuis la dernière compilation complète. Si vous modifiez le traducteur de code, recompilez tout le projet.
 - `-RebuildLanguages` lit les tables de traduction privées de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) et les polices `SourceHanSans.ttc` et `Rubik-VariableFont_wght.ttf` du dossier `Fonts/` à la racine des SDK. Utilisez `-RebuildChinese` pour régénérer uniquement les deux variantes du chinois.
 - `-Release` nécessite les deux SDK et les cinq packs de langues locaux. Le script vérifie les packs et crée l’archive ZIP en 12 langues dans `Release`.
+- Pour tester le traducteur, installez `unicorn==2.1.4` dans l’environnement virtuel et exécutez `.\.venv\Scripts\python.exe tools\check_lift.py`. Le test compare le code ARM et Thumb à sa traduction en x64.
 
 Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et le dossier de données `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, vous pouvez conserver cette organisation.
 
@@ -139,7 +140,7 @@ Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et
 
 ## 🧩 Compatibilité
 
-Le traducteur de code cible la bibliothèque ARM de la version 3.1.2. Le programme hôte Windows utilise Direct3D 12, XAudio2 et Media Foundation. La boutique Android, les achats, la collecte de statistiques et les services web sont désactivés. Les tests n’ont pas couvert l’intégralité du scénario ni toutes les configurations graphiques.
+Lors de la compilation, le traducteur convertit en x64 les instructions ARM et Thumb de la bibliothèque du jeu pour Android (version 3.1.2). Le programme hôte Windows utilise Direct3D 12, XAudio2 et Media Foundation. La boutique Android, les achats, la collecte de statistiques et les services web sont désactivés. Les tests n’ont pas couvert l’intégralité du scénario ni toutes les configurations graphiques.
 
 ## ⚖️ Licence
 

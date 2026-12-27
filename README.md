@@ -6,7 +6,7 @@
 
 **Play the classic game on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v1.2.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC version](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -132,6 +132,7 @@ sdk/
 - Use `-HostOnly` if only the C++ host changed since the last full build. Rebuild everything after translator changes.
 - `-RebuildLanguages` reads the private sheets in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) and the files `SourceHanSans.ttc` and `Rubik-VariableFont_wght.ttf` under `Fonts/` in the SDK root. Use `-RebuildChinese` to regenerate just the Chinese pair.
 - `-Release` requires both SDKs and all five local packs. It validates the packs and writes the 12-language ZIP to `Release`.
+- To test the translator, install `unicorn==2.1.4` in the virtual environment and run `.\.venv\Scripts\python.exe tools\check_lift.py`. The test compares ARM and Thumb code with its x64 translation.
 
 Existing workspaces can also use `../GangstarWCH-Android` with the APK and the `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder.
 
@@ -139,7 +140,7 @@ Existing workspaces can also use `../GangstarWCH-Android` with the APK and the `
 
 ## 🧩 Compatibility
 
-The translator targets the 3.1.2 ARM library. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. Android store, billing, analytics and web services are offline. Testing has not covered the entire story or every GPU configuration.
+At build time, the translator converts ARM and Thumb instructions from the game's Android library (version 3.1.2) to x64. The Windows host uses Direct3D 12, XAudio2 and Media Foundation. Android store, billing, analytics and web services are offline. Testing has not covered the entire story or every GPU configuration.
 
 ## ⚖️ License
 
