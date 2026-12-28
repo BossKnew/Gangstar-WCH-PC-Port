@@ -19,14 +19,13 @@ The [stb license](https://github.com/nothings/stb/blob/master/LICENSE) and the l
 - [Rubik](https://github.com/googlefonts/rubik) provides Russian and Turkish text at weight 600. See [SIL OFL 1.1](third_party/Rubik-OFL.txt). The Korean, Russian and Turkish packs use static subsets named WCH UI. The font licenses apply to the corresponding font material and grant no rights to the original game fonts or translations.
 - The Windows host calls platform APIs from the Windows SDK. No Microsoft compiler, Windows SDK or Android runtime is bundled.
 
-## Graphics runtimes in the full release
+## Graphics runtime in the full release
 
-The release places the following unmodified Windows x64 runtime libraries next to the EXE and their terms in `licenses/`. Source checkouts contain only the host integration.
+The release places the unmodified Windows x64 XeSS runtime next to the EXE and its terms in `licenses/`. Source checkouts contain only the host integration.
 
 | SDK | Components | Terms to review |
 | --- | --- | --- |
-| AMD FidelityFX SDK 2.4.0 | D3D12 loader, upscaler and frame generation | [AMD terms](https://github.com/GPUOpen-LibrariesAndSDKs/FidelityFX-SDK/blob/main/docs/license.md) distinguish binaries from listed source exceptions. Include both SDK and kit license files and the third-party notice. |
-| Intel XeSS 3.0.2 | XeSS-SR, XeSS-FG and XeLL | [Intel Simplified Software License](https://github.com/intel/xess/blob/main/LICENSE.txt) and the associated third-party programs notice. |
+| Intel XeSS 3.0.2 | XeSS-SR | [Intel Simplified Software License](https://github.com/intel/xess/blob/main/LICENSE.txt) and the associated third-party programs notice. |
 
 Review the actual SDK versions' notices, attribution, trademark approvals, redistribution conditions and applicable release notifications before publishing binaries. The bundled license files control if upstream links change.
 

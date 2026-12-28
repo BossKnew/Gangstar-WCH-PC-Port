@@ -6,7 +6,7 @@
 
 **Windows でよみがえるあの名作を、マウスとキーボードで楽しもう。**
 
-[![PC 版のバージョン](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版のバージョン](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![対応環境 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![ライセンス – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ 主な特徴
 
 - **最大 4K・60 FPS** でプレイできます。描画距離や交通量、歩行者の密度も調整できます。
-- 対応環境では、アップスケーリングとフレーム生成にそれぞれ **FSR 3 または XeSS** を選べます。
+- **v2.0.0** では、**オプション → 上級設定** で間接光、環境光の陰影、映り込みの強調を個別にオンにできます。
+- 対応環境では、アップスケーリングに **XeSS** を選べます。
 - 配布版には必要なグラフィックスランタイムが含まれているので、開発ツールをインストールせずに遊べます。
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 インストール
 
-1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) から Windows x64 用の ZIP をダウンロードし、書き込み可能なフォルダーに展開します。DLL は `GangstarWCH.exe` と同じ場所に置いてください。
+1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) から Windows x64 用の ZIP をダウンロードし、書き込み可能なフォルダーに展開します。`libxess.dll` は `GangstarWCH.exe` と同じ場所に置いてください。
 2. 改変していない APK ファイルを 1 つだけ `GameFiles` に入れます。ファイル名は自由に変更できます。
 3. 同じバージョンのデータパックを `GameFiles\Data` またはその配下のサブフォルダーに展開します。ゲームが自動的にファイルを検出するため、`GameFiles\Data\gameloft\games\gangstar` などのフォルダー構成をそのまま使えます。
 4. `GangstarWCH.exe` を実行します。起動するたびに APK と展開したデータを読み込むので、どちらも移動させないでください。
@@ -93,11 +94,17 @@
 
 | メニュー | 設定項目（太字は初期設定） |
 | --- | --- |
-| Display | 720p、1080p、**1440p**、2160p · 30 または **60 FPS** · **ウィンドウ表示** · **垂直同期オフ** |
-| Graphics | **SMAA 高** · **異方性フィルタリング 16 倍** · **描画距離 6 倍** · **車両と歩行者の密度 2 倍** |
-| Advanced | アップスケーリングとフレーム生成は **オフ** · プリセットは **画質優先** · フレーム生成倍率は **2 倍** |
+| 画面 | 720p、1080p、**1440p**、2160p · 30 または **60 FPS** · **ウィンドウ表示** · **垂直同期オフ** |
+| グラフィック | **SMAA 高** · **異方性フィルタリング 16 倍** · **描画距離 6 倍** · **車両と歩行者の密度 2 倍** |
+| 上級設定 | XeSS **オフ** / 画質優先（1.5×） / バランス（1.7×） / 速度優先（2×） · 3 つの効果はすべて **オフ** |
 
-FPS の上限は、実際に描画されるフレームにのみ適用されます。フレーム生成を有効にしても、ゲーム内の時間の進み方は変わりません。アップスケーリングを有効にすると、アンチエイリアスの設定は変更できなくなります。HUD は引き続き出力解像度で表示されます。
+アップスケーリングを有効にすると、アンチエイリアスの設定は変更できなくなります。HUD は引き続き出力解像度で表示されます。
+
+次の 3 つの効果は、ネイティブ解像度でも XeSS 使用時でも利用できます。
+
+- **間接光（SSGI）** は、近くの物体で反射した光が周囲を照らす様子を再現します。たとえば、明るい壁の色が足元の路面にうっすらと映り、壁が画面の外に出るとその色が薄れます。
+- **環境光の陰影（AO）** は、GTAO を使って人物の足元やタイヤと地面の接点、壁の隅に柔らかな影を付けます。
+- **映り込みの強調** をオンにすると、車体や窓ガラスに映る景色が視点に合わせて変化します。近くの水面には画面内の景色が映り、波紋に合わせて揺らぎます。
 
 <details>
 <summary>今回の起動にのみ適用するオプション</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>グラフィックス SDK とビルドオプション</summary>
+<summary>XeSS SDK とビルドオプション</summary>
 
-既定の設定ではネイティブ解像度で描画します。アップスケーリングとフレーム生成を有効にするには、2 つの公式 SDK とそれぞれのライセンス文書を次の構成で配置し、`.\Build.ps1 -SdkRoot .\sdk` を実行してください。
+既定の設定ではネイティブ解像度で描画します。アップスケーリングを有効にするには、Intel XeSS 公式 SDK とそのライセンス文書を次の構成で配置し、`.\Build.ps1 -SdkRoot .\sdk` を実行してください。
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` で使用する Python インタープリターを指定します。
 - `-HostOnly` は、前回のフルビルド以降に C++ 製の Windows ホストだけを変更した場合に使用します。コード変換ツールを変更した場合は、プロジェクト全体をビルドし直してください。
 - `-RebuildLanguages` は `localization/` 内の非公開の翻訳データ（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`）と、SDK ルートの `Fonts/` にある `SourceHanSans.ttc`、`Rubik-VariableFont_wght.ttf` を読み込みます。中国語の簡体字版と繁体字版だけを再生成するには `-RebuildChinese` を使います。
-- `-Release` には 2 種類の SDK と 5 つの追加言語パックが必要です。スクリプトが各パックを検証し、12 言語対応の ZIP を `Release` に出力します。
+- `-Release` には XeSS SDK と 5 つの追加言語パックが必要です。スクリプトが各パックを検証し、12 言語対応の ZIP を `Release` に出力します。
 - 変換結果を検証するには、仮想環境に `unicorn==2.1.4` をインストールし、`.\.venv\Scripts\python.exe tools\check_lift.py` を実行します。ARM・Thumb のコードと変換後の x64 コードの実行結果を比較できます。
 
 すでに `../GangstarWCH-Android` に APK とデータフォルダー `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` がある場合は、その構成を引き続き利用できます。

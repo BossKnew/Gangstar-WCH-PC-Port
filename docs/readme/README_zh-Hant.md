@@ -6,7 +6,7 @@
 
 **在 Windows 上用滑鼠和鍵盤重溫這款經典遊戲。**
 
-[![PC 版本資訊](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版本資訊](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![平台 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![授權條款 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ 主要特色
 
 - 最高支援 **4K 解析度和 60 FPS**，可調整繪製距離、車流量和行人密度。
-- 如果硬體支援，可以分別為超解析度和畫格生成選擇 **FSR 3 或 XeSS**。
+- **v2.0.0** 新增全域光照、環境光遮蔽和增強反射，可在 **選項 → 進階** 中分別開啟。
+- 在支援的硬體上，可選用 **XeSS** 進行超解析度算繪。
 - 免安裝版已包含所需的圖形執行階段元件，無須安裝開發工具即可遊玩。
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 安裝
 
-1. 從 [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) 下載 Windows x64 版 ZIP 壓縮檔，將所有檔案解壓縮到有寫入權限的資料夾。請將 DLL 檔案和 `GangstarWCH.exe` 放在同一個資料夾中。
+1. 從 [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) 下載 Windows x64 版 ZIP 壓縮檔，將所有檔案解壓縮到有寫入權限的資料夾。請將 `libxess.dll` 和 `GangstarWCH.exe` 放在同一個資料夾中。
 2. 在 `GameFiles` 中只放一個未經修改的 APK 檔，檔名不限。
 3. 將遊戲資料檔解壓縮至 `GameFiles\Data` 或其下的任一子資料夾。遊戲會自動尋找檔案，因此可以保留 `GameFiles\Data\gameloft\games\gangstar` 等原有的資料夾結構。
 4. 執行 `GangstarWCH.exe`。每次啟動遊戲都會讀取 APK 和解壓縮後的檔案，請勿移動這些檔案。
@@ -95,9 +96,15 @@
 | --- | --- |
 | 顯示 | 720p、1080p、**1440p**、2160p · 30 或 **60 FPS** · **視窗模式** · **關閉垂直同步** |
 | 圖形 | **SMAA 高** · **非等向性過濾 16×** · **繪製距離 6×** · **NPC 密度（車輛與行人）2×** |
-| 進階 | 超解析度與畫格生成預設皆**關閉** · **品質**模式 · 畫格生成倍率 **2×** |
+| 進階 | XeSS **關閉** / 品質（1.5×）/ 平衡（1.7×）/ 效能（2×） · 三項畫面效果預設為**關閉** |
 
-FPS 上限只適用於實際算繪的畫格。開啟畫格生成不會加快遊戲速度。開啟超解析度後，便無法調整反鋸齒設定，遊戲介面仍會以輸出解析度顯示。
+開啟超解析度後，便無法調整反鋸齒設定，遊戲介面仍會以輸出解析度顯示。
+
+以下三項效果在原生解析度和 XeSS 模式下皆可使用。
+
+- **全域光照（SSGI）** 模擬光線在鄰近物體表面之間反射的效果。例如，明亮的牆面會讓旁邊的路面略微染上牆面的顏色。牆面移出畫面時，這道間接光會逐漸減弱。
+- **環境光遮蔽（GTAO）** 在人物腳下、輪胎與地面接觸的地方及牆角加上柔和的陰影。
+- **增強反射** 讓車漆和車窗上的環境倒影隨視角變化。近處的水面會映出畫面中可見的景物，倒影隨水波輕輕晃動。
 
 <details>
 <summary>僅適用於本次啟動的參數</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>圖形 SDK 與建置選項</summary>
+<summary>XeSS SDK 與建置選項</summary>
 
-遊戲預設以原生解析度算繪。若要啟用超解析度和畫格生成，請將兩套官方 SDK 及各自的授權聲明放入下列資料夾，再執行 `.\Build.ps1 -SdkRoot .\sdk`。
+遊戲預設以原生解析度算繪。若要啟用超解析度，請將 Intel XeSS 官方 SDK 及其授權聲明放入下列資料夾，再執行 `.\Build.ps1 -SdkRoot .\sdk`。
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` 可指定直譯器。
 - 如果上次完整建置後只修改了 C++ 主程式，可以使用 `-HostOnly`。若修改了轉譯器，則須重新建置整個專案。
 - `-RebuildLanguages` 會讀取 `localization/` 下的五份非公開翻譯表（`strings`、`strings-TW`、`strings-KO`、`strings-RU`、`strings-TR`），以及 SDK 根目錄下 `Fonts/` 中的 `SourceHanSans.ttc` 和 `Rubik-VariableFont_wght.ttf`。使用 `-RebuildChinese` 可單獨重建簡體與繁體中文語言套件。
-- `-Release` 需要兩套 SDK 和五個本機語言套件。指令碼會驗證語言套件，並在 `Release` 目錄中產生包含 12 種語言的 ZIP 壓縮檔。
+- `-Release` 需要 XeSS SDK 和五個本機語言套件。指令碼會驗證語言套件，並在 `Release` 目錄中產生包含 12 種語言的 ZIP 壓縮檔。
 - 若要測試轉譯器，請在虛擬環境中安裝 `unicorn==2.1.4`，再執行 `.\.venv\Scripts\python.exe tools\check_lift.py`。測試程式會分別執行原本的 ARM 和 Thumb 程式碼，以及轉譯後的 x64 程式碼，再比對兩者的執行結果。
 
 如果 `../GangstarWCH-Android` 中已有 APK 和 `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` 資料夾，可沿用原有的目錄結構。

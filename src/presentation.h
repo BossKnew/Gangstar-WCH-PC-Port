@@ -1,59 +1,29 @@
 #pragma once
-// Only the selected frame generation provider owns the swap chain.
-inline bool Renderer::createChain(const upscale::Config& c){
-    if(!hwnd)return true;
+inline void Renderer::createChain(){
+    if(!hwnd)return;
     DXGI_SWAP_CHAIN_DESC1 sd{};
     sd.Flags=swapFlags;
     sd.Width=outputSize.width;sd.Height=outputSize.height;sd.Format=rgba;sd.SampleDesc.Count=1;
     sd.BufferUsage=DXGI_USAGE_RENDER_TARGET_OUTPUT;sd.BufferCount=buffers;sd.SwapEffect=DXGI_SWAP_EFFECT_FLIP_DISCARD;
-#ifdef WCH_WITH_SDK
-    if(settings.generation==pcOptions::FSR){
-        if(!amd.createChain(c,hwnd,factory.Get(),sd,swapchain))return false;
-    }else if(settings.generation==pcOptions::XeSS){
-        if(!xe.createChain(c,hwnd,factory.Get(),sd,swapchain,settings.multiplier))return false;
-    }
-#endif
-    if(!swapchain){
-        ComPtr<IDXGISwapChain1> chain;
-        HRESULT hr=factory->CreateSwapChainForHwnd(queue.Get(),hwnd,&sd,nullptr,nullptr,&chain);
-        if(FAILED(hr)){report("DXGI create swap chain %08x",U(hr));return false;}
-        if(FAILED(chain.As(&swapchain)))return false;
-    }
+    ComPtr<IDXGISwapChain1> chain;
+    DX(factory->CreateSwapChainForHwnd(queue.Get(),hwnd,&sd,nullptr,nullptr,&chain));
+    DX(chain.As(&swapchain));
     factory->MakeWindowAssociation(hwnd,DXGI_MWA_NO_ALT_ENTER);
-    return true;
-}
-inline void Renderer::disableGeneration(){
-#ifdef WCH_WITH_SDK
-    xe.enable(false);
-    amd.prepare(nullptr,nullptr);
-#endif
-    historyReset=true;
 }
 inline void Renderer::teardown(){
     wait(serial);
-#ifdef WCH_WITH_SDK
-    xe.enable(false);amd.drain();
-#endif
     up->shutdown();
+    resetEffects();
     for(auto& image:back)image.Reset();
-#ifdef WCH_WITH_SDK
-    amd.releaseChain();
-#endif
     swapchain.Reset();
-#ifdef WCH_WITH_SDK
-    xe.releaseChain();
-#endif
     scene.Reset();depth.Reset();smaa.edges.Reset();smaa.weights.Reset();
     fullScene.Reset();hudDepth.Reset();motion.Reset();depthCopy.Reset();
-    resolved.Reset();hudless.Reset();
-    history={};historyReset=true;temporal=false;inputs={};
+    resolved.Reset();
+    history={};historyReset=true;temporal=false;
 }
-inline void Renderer::reject(bool fg){
-    auto id=fg?settings.generation:settings.superResolution;
-    if(!id)return;
-    report("Disabled %s backend=%u after SDK failure",fg?"FG":"SR",id);
-    if(fg)pcOptions::caps.maxFactor[id]=0;
-    else pcOptions::caps.sr[id]=false;
+inline void Renderer::rejectUpscaler(){
+    report("Disabled XeSS after SDK failure (mode %u)",U(xeMode));
+    pcOptions::xeSupported=false;
     pcOptions::validate();
     needsRefresh=true;
 }
@@ -61,34 +31,27 @@ inline void Renderer::configure(upscale::Extent size){
     if(back[0])teardown();
     renderSize=outputSize=size;
     for(;;){
-        settings=pcOptions::advanced;
+        xeMode=pcOptions::xeMode;
+        up=&native;
 #ifdef WCH_WITH_SDK
-        switch(settings.superResolution){
-        case pcOptions::FSR:up=&amd;break;
-        case pcOptions::XeSS:up=&xe;break;
-        default:up=&native;break;
-        }
+        if(xeMode)up=&xe;
 #endif
-        internal=up->selectSize(size,settings.qualityMode);
-        upscale::Config c{dev.Get(),queue.Get(),internal,size};
-        if(!internal.width || !internal.height || internal.width>size.width || internal.height>size.height || !up->setup(c)){
-            if(!settings.superResolution)fail("Invalid native size");
-            reject(false);teardown();continue;
-        }
-        if(createChain(c))break;
-        if(!settings.generation && !settings.superResolution)fail("DXGI swap chain unavailable");
-        reject(settings.generation!=0);teardown();
+        internal=up->selectSize(size,xeMode);
+        upscale::Config c{internal,size};
+        if(internal.width && internal.height && internal.width<=size.width && internal.height<=size.height && up->setup(c))break;
+        if(!xeMode)fail("Invalid native size");
+        rejectUpscaler();
+        teardown();
     }
-    smaa.enabled=pcOptions::smaa && !settings.superResolution;
-    mipBias=log2f(float(internal.width)/size.width)-(settings.superResolution==pcOptions::FSR?1.f:0.f);
+    createChain();
+    smaa.enabled=pcOptions::smaa && !xeMode;
+    mipBias=log2f(float(internal.width)/size.width);
     createTargets();
-    report("D3D12 resize render=%ux%u output=%ux%u SR=%u quality=%u FG=%u factor=%u",
-        internal.width,internal.height,size.width,size.height,settings.superResolution,
-        settings.qualityMode,settings.generation,settings.multiplier);
+    report("D3D12 resize render=%ux%u output=%ux%u XeSS=%u",
+        internal.width,internal.height,size.width,size.height,U(xeMode));
 }
 inline void Renderer::createTemporalTargets(D3D12_RESOURCE_DESC rt,D3D12_DEPTH_STENCIL_VIEW_DESC dv,D3D12_CLEAR_VALUE cv){
     constexpr auto read=D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
-    depthId=view(depth.Get(),DXGI_FORMAT_R24_UNORM_X8_TYPELESS,depthId);
     auto makeRT=[&](Resource& image,U slot,DXGI_FORMAT format,D3D12_RESOURCE_STATES state){
         rt.Format=format;rt.Flags=D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
         D3D12_CLEAR_VALUE clear{};clear.Format=format;
@@ -99,22 +62,16 @@ inline void Renderer::createTemporalTargets(D3D12_RESOURCE_DESC rt,D3D12_DEPTH_S
     makeRT(motion,motionRT,DXGI_FORMAT_R16G16_FLOAT,read);
     makeRT(depthCopy,depthRT,DXGI_FORMAT_R32_FLOAT,read);
     rt.Width=outputSize.width;rt.Height=outputSize.height;
-    if(settings.superResolution){
-        // Preserve native menu/video rendering and isolate depth/stencil from
-        // the temporally sampled world. DXGI backbuffers are never SDK UAVs.
-        sceneId=view(scene.Get(),rgba,sceneId);
-        makeRT(fullScene,fullRT,rgba,D3D12_RESOURCE_STATE_RENDER_TARGET);
-        rt.Flags=D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;rt.Format=DXGI_FORMAT_R24G8_TYPELESS;
-        hudDepth=resource(rt,D3D12_RESOURCE_STATE_DEPTH_WRITE,D3D12_HEAP_TYPE_DEFAULT,&cv);
-        auto h=dsv->GetCPUDescriptorHandleForHeapStart();h.ptr+=dsvStep;
-        dev->CreateDepthStencilView(hudDepth.Get(),&dv,h);
-        rt.Format=rgba;rt.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
-        resolved=resource(rt,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
-    }
-    if(settings.generation){
-        rt.Format=rgba;rt.Flags=D3D12_RESOURCE_FLAG_NONE;
-        hudless=resource(rt,read);
-    }
+    // Preserve native menu/video rendering and isolate depth/stencil from
+    // the temporally sampled world. DXGI backbuffers are never SDK UAVs.
+    sceneId=view(scene.Get(),rgba,sceneId);
+    makeRT(fullScene,fullRT,rgba,D3D12_RESOURCE_STATE_RENDER_TARGET);
+    rt.Flags=D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;rt.Format=DXGI_FORMAT_R24G8_TYPELESS;
+    hudDepth=resource(rt,D3D12_RESOURCE_STATE_DEPTH_WRITE,D3D12_HEAP_TYPE_DEFAULT,&cv);
+    auto h=dsv->GetCPUDescriptorHandleForHeapStart();h.ptr+=dsvStep;
+    dev->CreateDepthStencilView(hudDepth.Get(),&dv,h);
+    rt.Format=rgba;rt.Flags=D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+    resolved=resource(rt,D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
 }
 inline void Renderer::fullscreenPass(ID3D12PipelineState* state,U input,D3D12_CPU_DESCRIPTOR_HANDLE dest,upscale::Extent size){
     ID3D12DescriptorHeap* heaps[]={srv.Get(),samplers.Get()};
@@ -139,56 +96,30 @@ inline void Renderer::composeTemporal(bool beforeHud){
     barrier(depth.Get(),z,pixel);barrier(depthCopy.Get(),read,rt);
     fullscreenPass(depthPass.Get(),depthId,colorHandle(depthRT),internal);
     barrier(depthCopy.Get(),rt,read);barrier(depth.Get(),pixel,z);
-    inputs={list.Get(),scene.Get(),depthCopy.Get(),resolved?resolved.Get():image,motion.Get()};
-    auto& f=inputs;
-    double t=now();f.number=serial+1;f.dtMilliseconds=lastTime?float((t-lastTime)*1000):16.667f;
-    f.resetHistory=history.reset || f.dtMilliseconds>200;
-    if(f.resetHistory)f.dtMilliseconds=1000.f/(fpsCap?fpsCap:defaultFps);
+    upscale::Frame f{list.Get(),scene.Get(),depthCopy.Get(),resolved.Get(),motion.Get()};
+    double t=now();
+    f.resetHistory=history.reset || t-lastTime>.2;
     lastTime=t;
-    f.camera=history.camera;
     f.jitterPixels[0]=history.jitter[0];f.jitterPixels[1]=history.jitter[1];
-    bool ready=beforeHud && sceneDraws && history.valid && f.temporalReady();
-    if(settings.superResolution){
-        barrier(scene.Get(),rt,read);
-        bool success=ready && up->evaluate(f);
-        // XeSS can leave compute tables bound with STATIC_WHILE_SET data.
-        // Drop all SDK bindings before reusing UAVs or drawing the HUD.
-        list->ClearState(nullptr);
-        if(success){
-            ++evaluated;
-            barrier(resolved.Get(),uav,src);barrier(image,rt,dst);
-            list->CopyResource(image,resolved.Get());
-            barrier(image,dst,rt);barrier(resolved.Get(),src,uav);
-            barrier(scene.Get(),read,rt);
-        }else{
-            // A missing scene callback or failed SDK call cannot be sent to
-            // CopyResource at different sizes. Recover this one frame only.
-            if(ready)reject(false);
-            ready=false;
-            barrier(scene.Get(),read,pixel);
-            fullscreenPass(restorePass.Get(),sceneId,colorHandle(backId),outputSize);
-            barrier(scene.Get(),pixel,rt);
-        }
-    }else if(smaa.enabled && beforeHud && sceneDraws)applySmaa();
-    else native.evaluate({list.Get(),scene.Get(),depth.Get(),image});
-    historyReset=!ready;
-    interpolate=ready && settings.generation && settings==pcOptions::advanced;
-    if(interpolate){
-        barrier(image,rt,src);barrier(hudless.Get(),read,dst);
-        list->CopyResource(hudless.Get(),image);
-        barrier(image,src,rt);barrier(hudless.Get(),dst,read);
+    const bool ready=beforeHud && sceneDraws && history.valid && f.temporalReady();
+    barrier(scene.Get(),rt,read);
+    const bool success=ready && up->evaluate(f);
+    // XeSS can leave compute tables bound with STATIC_WHILE_SET data.
+    // Drop all SDK bindings before reusing UAVs or drawing the HUD.
+    list->ClearState(nullptr);
+    if(success){
+        ++evaluated;
+        barrier(resolved.Get(),uav,src);barrier(image,rt,dst);
+        list->CopyResource(image,resolved.Get());
+        barrier(image,dst,rt);barrier(resolved.Get(),src,uav);
+        barrier(scene.Get(),read,rt);
+    }else{
+        // A missing scene callback or failed SDK call cannot be sent to
+        // CopyResource at different sizes. Recover this one frame only.
+        if(ready)rejectUpscaler();
+        barrier(scene.Get(),read,pixel);
+        fullscreenPass(restorePass.Get(),sceneId,colorHandle(backId),outputSize);
+        barrier(scene.Get(),pixel,rt);
     }
+    historyReset=!success;
 }
-#ifdef WCH_WITH_SDK
-inline void Renderer::prepareGeneration(){
-    if(!settings.generation)return;
-    if(!interpolate){disableGeneration();return;}
-    bool success=false;
-    switch(settings.generation){
-    case pcOptions::FSR:success=amd.prepare(&inputs,hudless.Get());break;
-    case pcOptions::XeSS:success=xe.prepare(inputs,hudless.Get());break;
-    }
-    if(success)++prepared;
-    else{reject(true);disableGeneration();}
-}
-#endif

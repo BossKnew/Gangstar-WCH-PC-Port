@@ -13,7 +13,7 @@ from fontTools.ttLib import TTFont
 from text_layout import verify_layout, visible
 from local_fonts import add_selector_and_chinese, build_ui_font, han
 from pc_menu import labels
-from game_inputs import PACKS, ROOT as root, data_pack
+from game_inputs import PACKS, ROOT as root, STOCK_LANGUAGES, data_pack
 
 font_dir = Path(os.environ.get('WCH_SDK_ROOT') or root / 'sdk') / 'Fonts'
 chinese_faces = {'zh-CN': (27, 'SC'), 'zh-TW': (28, 'TC')}
@@ -145,12 +145,36 @@ def compile_text(texts, ext):
     return files
 
 
+def settings_for(extension):
+    return {key: values[extension] for key, values in labels()}
+
+
+def check_glyphs(font, required, label):
+    mapping = font.getBestCmap()
+    missing = {ch for ch in required if ord(ch) not in mapping or
+               (not ch.isspace() and not font['glyf'][mapping[ord(ch)]].numberOfContours)}
+    if missing:
+        raise ValueError(f'{label} missing: {missing}')
+
+
+def check_stock_settings():
+    # The original Japanese font is a subset. Use only characters that also
+    # display in a stock build without the optional language packs.
+    data = data_pack().path
+    fonts = {name: TTFont(data / name) for name in ('font01.ttf', 'font02.ttf')}
+    for lang in STOCK_LANGUAGES:
+        name = 'font02.ttf' if lang == 'japanese' else 'font01.ttf'
+        settings = settings_for(lang)
+        check_glyphs(fonts[name], set(''.join(settings.values())), f'{lang}/{name}')
+        verify_layout(data, fonts[name], {}, settings)
+
+
 def prepare_pack(args, language, selector):
     region = language.region
     dest = root / 'localization' / region
     print(region)
     texts, chars = read_translation(language)
-    settings = {key: values[PACKS.index(language)] for key, _, values in labels()}
+    settings = settings_for(language.extension)
     chars.update(''.join(settings.values()))
     chars.update(''.join(selector))
     # Dynamic cash, time, key names and other values can contain punctuation
@@ -170,11 +194,7 @@ def prepare_pack(args, language, selector):
         else:
             payload = build_ui_font(region, required, args.font, args.rubik)
         font = TTFont(BytesIO(payload))
-        mapping = font.getBestCmap()
-        missing = {ch for ch in required if ord(ch) not in mapping or
-                   (not ch.isspace() and not font['glyf'][mapping[ord(ch)]].numberOfContours)}
-        if missing:
-            raise ValueError(f'{region}/{name} missing: {missing}')
+        check_glyphs(font, required, f'{region}/{name}')
         if name == 'font01.ttf':
             verify_layout(data_pack().path, font, texts, settings, selector, reflow=region not in chinese_faces)
         files[name] = payload
@@ -193,6 +213,7 @@ def main():
     parser.add_argument('--font', type=Path, default=font_dir / 'SourceHanSans.ttc')
     parser.add_argument('--rubik', type=Path, default=font_dir / 'Rubik-VariableFont_wght.ttf')
     args = parser.parse_args()
+    check_stock_settings()
     packs = PACKS[:2] if args.chinese_only else PACKS
     # A language's autonym must render before the player confirms the switch.
     selector = read_sheet(data_pack().path / 'menu.english')[2:9] + [p.label for p in PACKS]

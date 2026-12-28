@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sous Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Version PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ Points forts
 
 - Jouez jusqu’en **4K à 60 images par seconde** et réglez la distance d’affichage, la densité de la circulation et le nombre de piétons.
-- Sur les cartes graphiques compatibles, vous pouvez choisir **FSR 3 ou XeSS** pour la mise à l’échelle et faire un choix indépendant pour la génération d’images.
+- **Nouveautés de la v2.0.0** — Dans **Options → Avancé**, vous pouvez activer séparément l’éclairage global, l’occlusion ambiante et les reflets améliorés.
+- Sur les cartes graphiques compatibles, vous pouvez choisir **XeSS** pour la mise à l’échelle.
 - La version portable inclut les bibliothèques graphiques nécessaires. Vous pouvez jouer sans installer d’outils de développement.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 Installation
 
-1. Téléchargez l’archive ZIP pour Windows x64 depuis la page [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases). Décompressez-la dans un dossier dans lequel vous pouvez écrire. Laissez les DLL dans le même dossier que `GangstarWCH.exe`.
+1. Téléchargez l’archive ZIP pour Windows x64 depuis la page [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases). Décompressez-la dans un dossier dans lequel vous pouvez écrire. Laissez `libxess.dll` dans le même dossier que `GangstarWCH.exe`.
 2. Placez un seul fichier APK non modifié dans `GameFiles`. Son nom n’a pas d’importance.
 3. Décompressez les données de la version 3.1.2 dans `GameFiles\Data` ou dans n’importe lequel de ses sous-dossiers. Le jeu détecte automatiquement les fichiers. Vous pouvez donc conserver une arborescence comme `GameFiles\Data\gameloft\games\gangstar`.
 4. Lancez `GangstarWCH.exe`. Laissez l’APK et les données à leur emplacement, car le jeu les lit à chaque démarrage.
@@ -93,11 +94,17 @@ Pour quitter le jeu, fermez la fenêtre.
 
 | Menu | Paramètres (valeurs par défaut en gras) |
 | --- | --- |
-| Display | 720p, 1080p, **1440p**, 2160p · 30 ou **60 i/s** · **Mode fenêtré** · **Synchronisation verticale désactivée** |
-| Graphics | **SMAA élevé** · **Filtrage anisotrope 16×** · **Distance d’affichage 6×** · **Densité du trafic et des piétons 2×** |
-| Advanced | Mise à l’échelle et génération d’images **désactivées** · Préréglage **Qualité** · Multiplicateur **2×** |
+| Affichage | 720p, 1080p, **1440p**, 2160p · 30 ou **60 i/s** · **Mode fenêtré** · **Synchronisation verticale désactivée** |
+| Graphismes | **SMAA élevé** · **Filtrage anisotrope 16×** · **Distance d’affichage 6×** · **Densité du trafic et des piétons 2×** |
+| Avancé | XeSS **Désactivé** / Qualité (1,5×) / Équilibré (1,7×) / Performance (2×) · Les trois effets **désactivés** |
 
-La limite d’images par seconde ne s’applique qu’aux images rendues. La génération d’images n’accélère pas le déroulement du jeu. Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage est verrouillé et l’interface reste affichée à la résolution de sortie.
+Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage est verrouillé et l’interface reste affichée à la résolution de sortie.
+
+Les trois effets fonctionnent aussi bien à la résolution native qu’avec XeSS.
+
+- **Éclairage global (SSGI)** — Simule le rebond de la lumière entre les surfaces proches. Un mur éclairé peut légèrement teinter le trottoir voisin. La teinte s’estompe lorsque le mur sort du champ de la caméra.
+- **Occlusion ambiante (GTAO)** — Ajoute des ombres douces aux pieds des personnages, sous les pneus et dans les angles des murs.
+- **Reflets améliorés** — Les reflets du décor sur la carrosserie et les vitres varient selon l’angle de vue. Sur les plans d’eau proches, les ondulations déforment le reflet des objets visibles à l’écran.
 
 <details>
 <summary>Options de lancement pour la session en cours</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>SDK graphiques et options de compilation</summary>
+<summary>SDK XeSS et options de compilation</summary>
 
-Par défaut, le jeu utilise la résolution native. Pour activer la mise à l’échelle et la génération d’images, placez les SDK officiels et leurs notices de licence dans les dossiers ci-dessous, puis exécutez `.\Build.ps1 -SdkRoot .\sdk`.
+Par défaut, le jeu utilise la résolution native. Pour activer la mise à l’échelle, placez le SDK officiel Intel XeSS et ses notices de licence dans le dossier ci-dessous, puis exécutez `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` permet de choisir l’interpréteur.
 - Utilisez `-HostOnly` si vous avez modifié uniquement le programme hôte Windows en C++ depuis la dernière compilation complète. Si vous modifiez le traducteur de code, recompilez tout le projet.
 - `-RebuildLanguages` lit les tables de traduction privées de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) et les polices `SourceHanSans.ttc` et `Rubik-VariableFont_wght.ttf` du dossier `Fonts/` à la racine des SDK. Utilisez `-RebuildChinese` pour régénérer uniquement les deux variantes du chinois.
-- `-Release` nécessite les deux SDK et les cinq packs linguistiques locaux. Le script vérifie les packs et crée l’archive ZIP contenant les 12 langues dans `Release`.
+- `-Release` nécessite le SDK XeSS et les cinq packs linguistiques locaux. Le script vérifie les packs et crée l’archive ZIP contenant les 12 langues dans `Release`.
 - Pour tester le traducteur, installez `unicorn==2.1.4` dans l’environnement virtuel et exécutez `.\.venv\Scripts\python.exe tools\check_lift.py`. Le test compare les résultats d’exécution du code ARM et Thumb d’origine à ceux du code traduit en x64.
 
 Si vous disposez déjà du dossier `../GangstarWCH-Android` contenant l’APK et le dossier de données `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, vous pouvez continuer à l’utiliser.

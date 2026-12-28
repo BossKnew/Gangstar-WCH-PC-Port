@@ -6,7 +6,7 @@
 
 **Play this classic on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC version](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ Highlights
 
 - Play at **up to 4K and 60 FPS**. Adjust the draw distance, traffic density, and number of pedestrians.
-- On supported hardware, choose **FSR 3 or XeSS** separately for upscaling and frame generation.
+- **New in v2.0.0** — Turn on global illumination, ambient occlusion and enhanced reflections independently under **Options → Advanced**.
+- On supported hardware, choose **XeSS** for upscaling.
 - The portable version includes the graphics libraries you need to play. No development tools are required.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 Installation
 
-1. Download the Windows x64 ZIP file from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) and extract it to a folder you can write to. Keep the DLLs in the same folder as `GangstarWCH.exe`.
+1. Download the Windows x64 ZIP file from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) and extract it to a folder you can write to. Keep `libxess.dll` in the same folder as `GangstarWCH.exe`.
 2. Place exactly one unmodified APK in `GameFiles`. The filename doesn’t matter.
 3. Extract the game data to `GameFiles\Data` or any of its subfolders. The game finds the files automatically, so you can keep the original folder structure, such as `GameFiles\Data\gameloft\games\gangstar`.
 4. Run `GangstarWCH.exe`. Leave the APK and extracted files in place. The game needs them each time it starts.
@@ -95,9 +96,15 @@ Close the window to quit.
 | --- | --- |
 | Display | 720p, 1080p, **1440p**, 2160p · 30 or **60 FPS** · **Windowed** · **VSync off** |
 | Graphics | **SMAA High** · **16× AF** · **6× draw distance** · **2× traffic and pedestrian density** |
-| Advanced | Upscaling and frame generation **off** · **Quality** preset · **2×** multiplier |
+| Advanced | XeSS **OFF** / Quality (1.5×) / Balanced (1.7×) / Performance (2×) · All three effects **off** |
 
-The FPS cap applies only to rendered frames. Frame generation doesn’t speed up gameplay. When upscaling is on, the anti-aliasing setting is locked and the HUD stays at the output resolution.
+When upscaling is on, the anti-aliasing setting is locked and the HUD stays at the output resolution.
+
+All three effects work at native resolution and with XeSS.
+
+- **Global Illumination (SSGI)** simulates light bouncing between nearby surfaces. A bright wall can tint the pavement beside it. The tint fades as the wall leaves the screen.
+- **Ambient Occlusion (GTAO)** adds soft shadows at characters’ feet, under tires and in corners.
+- **Enhanced Reflections** — Car paint and windows reflect the surroundings as the camera moves. Nearby water reflects objects visible on screen, and ripples distort their reflections.
 
 <details>
 <summary>Launch options for a single session</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>Graphics SDKs and build options</summary>
+<summary>XeSS SDK and build options</summary>
 
-By default, the game renders at native resolution. To enable upscaling and frame generation, put the official SDKs and their license notices in these folders and run `.\Build.ps1 -SdkRoot .\sdk`.
+By default, the game renders at native resolution. To enable upscaling, put the official Intel XeSS SDK and its license notices in the folder below and run `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` selects the interpreter.
 - Use `-HostOnly` if you’ve changed only the C++ host since the last full build. If you’ve changed the code translator, rebuild the entire project.
 - `-RebuildLanguages` reads the private translation spreadsheets in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) and the files `SourceHanSans.ttc` and `Rubik-VariableFont_wght.ttf` under `Fonts/` in the SDK root. Use `-RebuildChinese` to rebuild only the Simplified and Traditional Chinese language packs.
-- `-Release` requires both SDKs and all five local language packs. It validates the packs and saves the ZIP with all 12 languages to `Release`.
+- `-Release` requires the XeSS SDK and all five local language packs. It validates the packs and saves the ZIP with all 12 languages to `Release`.
 - To test the translator, install `unicorn==2.1.4` in the virtual environment and run `.\.venv\Scripts\python.exe tools\check_lift.py`. The test runs the original ARM and Thumb code and its x64 translation, then compares the results.
 
 If you already keep the APK and the `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` data folder in `../GangstarWCH-Android`, you can continue using that layout.

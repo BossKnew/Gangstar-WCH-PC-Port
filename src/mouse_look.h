@@ -8,6 +8,59 @@ static float number(U address){return bit_cast<float>(w(address));}
 static float facing(U c){
     return atan2f(number(c+0x14)-number(c+8),number(c+0x10)-number(c+4));
 }
+struct VehicleOrbit {
+    U savedCamera=0,car=0,lastInput=0;
+    U follow[3]{};
+    float heading=0,height=0,offset=0;
+
+    void queue(U c,U subject,float horizontal,float vertical,bool mouseBusy){
+        if(savedCamera!=c || car!=subject)*this={};
+        if(!car && !horizontal && !vertical)return;
+        if(horizontal || vertical || mouseBusy){
+            lastInput=w(guest::worldTime);
+            heading=facing(c)-horizontal;
+            height=number(c+0xc)-number(c+0x40);
+            if(vertical){
+                float distance=max(1.f,number(c+0x20));
+                float angle=clamp(atan2f(height,distance)+vertical,.08f,.75f);
+                height=distance*tanf(angle);
+            }
+        }
+        car=subject;
+        camera=c;
+    }
+    void restore(U m){
+        // After sampling the displayed view, let VehicleCamera follow from
+        // its own last position. Also return it on pause or a control change.
+        U c=savedCamera;
+        if(!m || w(m+0x20)!=c || w(m+0x14)!=c || w(c+0x1c)!=car){*this={};return;}
+        memcpy(ptr(c+4),follow,sizeof follow);
+        savedCamera=0;
+        if(camera!=c)*this={};
+    }
+    bool apply(U c,U subject,float seconds){
+        if(car!=subject)return false;
+        constexpr U delayMs=3000, returnMs=500;
+        U idle=w(guest::worldTime)-lastInput;
+        if(idle>=delayMs+returnMs){*this={};return false;}
+        savedCamera=c;
+        memcpy(follow,ptr(c+4),sizeof follow);
+        // Hold the selected heading, then blend back to the moving chase
+        // view. Keep the return direction continuous across +/- pi.
+        float delta=facing(c)-heading;
+        float keep=1.f;
+        if(idle<=delayMs)offset=remainderf(delta,6.2831853f);
+        else{
+            offset+=remainderf(delta-offset,6.2831853f);
+            float t=float(idle-delayMs)/returnMs;
+            keep=1.f-t*t*(3.f-2.f*t);
+        }
+        w(c+0x44)=bit_cast<U>(offset*keep/seconds);
+        w(c+0xc)=bit_cast<U>(lerp(number(c+0xc),number(c+0x40)+height,keep));
+        return true;
+    }
+};
+static VehicleOrbit vehicle;
 static void queue(U c,float horizontal,float vertical){
     camera=c;
     heading=facing(c);
@@ -33,15 +86,7 @@ static void apply(U m,float seconds){
         w(c+0x2c)=bit_cast<U>((yaw+drift)/seconds);
         w(c+0x30)=bit_cast<U>((angle-elevation)/seconds);
     }else if(c==w(m+0x20) && w(m+0x10)==2){
-        // VehicleCamera consumes yaw only. It carries height between frames
-        // as position.z minus the vehicle's base height.
-        w(c+0x44)=bit_cast<U>(yaw/seconds);
-        if(pitch){
-            float distance=max(1.f,number(c+0x20));
-            float height=number(c+0xc)-number(c+0x40);
-            float angle=clamp(atan2f(height,distance)+pitch,.08f,.75f);
-            w(c+0xc)=bit_cast<U>(number(c+0x40)+distance*tanf(angle));
-        }
+        if(!vehicle.apply(c,subject,seconds))return;
     }else return;
     // Update the active camera directly at its orbit step. Use the same
     // origin and orthogonal axes as CameraManager::update.

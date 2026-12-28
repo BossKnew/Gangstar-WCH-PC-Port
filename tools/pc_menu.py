@@ -3,15 +3,21 @@ from struct import pack, unpack_from
 import zlib
 
 from text_layout import rect
-from game_inputs import PACKS, ROOT, data_pack
+from game_inputs import PACKS, ROOT, STOCK_LANGUAGES, data_pack
+
+LANGUAGES = STOCK_LANGUAGES + tuple(p.extension for p in PACKS)
 
 
 def labels():
-    for line in (ROOT / 'localization/pc-settings.tsv').read_text('utf-8-sig').splitlines():
-        key, en, *translations = line.split('\t')
-        if len(translations) != len(PACKS) or not all(translations):
+    lines = (ROOT / 'localization/pc-settings.tsv').read_text('utf-8-sig').splitlines()
+    header, *columns = lines[0].split('\t')
+    if header != 'key' or sorted(columns) != sorted(LANGUAGES):
+        raise ValueError('PC settings must cover each game language exactly once')
+    for line in lines[1:]:
+        key, *translations = line.split('\t')
+        if len(translations) != len(columns) or not all(translations):
             raise ValueError(f'Incomplete PC label: {key}')
-        yield key, en, translations
+        yield key, dict(zip(columns, translations))
 
 
 def tag(kind, body=b''):
@@ -126,6 +132,6 @@ def build_menu(replacements=None):
 def write_labels(out):
     with (out / 'pc_text.h').open('w', encoding='utf-8') as header:
         print('// Generated from localization/pc-settings.tsv by tools/pc_menu.py', file=header)
-        for key, en, translations in labels():
-            values = ','.join(f'"{v}"' for v in translations)
-            print(f'constexpr Label {key}{{"{en}",{{{values}}}}};', file=header)
+        for key, translations in labels():
+            values = ','.join(f'"{translations[lang]}"' for lang in LANGUAGES)
+            print(f'constexpr Label {key}{{{{{values}}}}};', file=header)

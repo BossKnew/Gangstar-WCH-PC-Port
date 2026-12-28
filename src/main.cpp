@@ -60,14 +60,8 @@ static void logGameTime(FILE* csv){
         fprintf(csv,",%u,%u,%.3f",w(sound+0x38)&1,w(sound+0x34),mouseLook::number(sound+0x94));
     else fputs(",,,",csv);
 }
-// A single game Present can cause several DXGI presents. Keep the SDK and
-// swap-chain counters separate so replays can measure both rates.
 static void logPresentation(FILE* csv){
-    U generated=0;
-#ifdef WCH_WITH_SDK
-    generated=dx.amd.generated.load()+dx.xe.generated;
-#endif
-    fprintf(csv,",%u,%u,",dx.prepared,generated);
+    fputc(',',csv);
     UINT submitted=0;
     if(dx.swapchain && SUCCEEDED(dx.swapchain->GetLastPresentCount(&submitted)))
         fprintf(csv,"%u",submitted);
@@ -89,7 +83,6 @@ static void applyWindowMode(HWND hwnd){
     if(!GetMonitorInfo(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&mi))return;
     constexpr UINT flags=SWP_NOACTIVATE|SWP_NOZORDER;
     if(fullscreen!=pcOptions::borderless){
-        dx.disableGeneration();
         fullscreen=pcOptions::borderless;
         LONG style=IsWindowVisible(hwnd)?WS_VISIBLE:0;
         if(fullscreen){
@@ -297,6 +290,10 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         if(a=="--trace")verbose=true;
         if(a=="--step")stepClock=true;
         if(a=="--probe-af")probeAf=true;
+        if(a=="--inspect-depth")dx.fx.visualize=1;
+        if(a=="--inspect-normals")dx.fx.visualize=2;
+        if(a=="--inspect-gi")dx.fx.visualize=3;
+        if(a=="--inspect-material")dx.fx.visualize=4;
         if(a=="--mute")muted=true;
         if(a=="--fps"){
             pcOptions::cap=fpsCap=atoi(arg())==30?30u:defaultFps;
@@ -333,7 +330,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
             while(f>>tick>>e.id>>e.action>>e.x>>e.y)script.emplace(tick,e);
         }
     }
-    if((hidden||offscreen||stepClock||probeAf||debug)&&!limit)return 1;
+    if((hidden||offscreen||stepClock||probeAf||debug||dx.fx.visualize)&&!limit)return 1;
     logfp=_wfopen((gameRoot/(tag+".log")).c_str(),L"wb");
     if(!logfp)fail("Cannot write the game log. Extract the ZIP into a writable folder first.");
     try{
@@ -355,7 +352,7 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
     if(!csv)fail("Unable to create timing log");
     fputs("frame,end_ms,interval_ms,work_ms,scene_draws,scene_triangles,draws,triangles,heap_mb,capture,present_interval_ms,present_call_ms,driving",csv);
     if(testing)fputs(",game_dt_ms,world_ms,physics_steps,body_x,body_y,traffic,pedestrians,parked,prisoners,camera_mode,view_yaw,player_target,radio_on,radio_station,radio_volume"
-                     ",fg_prepared,fg_generated,dxgi_submitted,dxgi_presented,dxgi_refresh",csv);
+                     ",dxgi_submitted,dxgi_presented,dxgi_refresh",csv);
     fputc('\n',csv);
     double last=now(),origin=last,lastPresent=last,previousBegin=last;deadline=last;
     report("fps cap=%u simulated clock=%d ES extension probe=%d trace=%d step Hz=%u",fpsCap,stepClock,probeAf,verbose,stepHz);

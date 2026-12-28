@@ -2,36 +2,24 @@
 #include <d3d12.h>
 #include <array>
 #include <utility>
-#include <DirectXMath.h>
 namespace upscale {
-using DirectX::XMFLOAT4X4;
-struct Camera {
-    XMFLOAT4X4 view{},projection{},inverseView{};
-    float nearPlane=0,farPlane=0,fov=0;
-};
 struct Extent { UINT width,height; bool operator==(const Extent&) const =default; };
 struct Config {
-    ID3D12Device* device;
-    ID3D12CommandQueue* queue;
     Extent render,output;
 };
 struct Frame {
     ID3D12GraphicsCommandList* commands;
     ID3D12Resource *color,*depth,*output;
     ID3D12Resource *motion=nullptr;
-    UINT64 number=0;
-    float dtMilliseconds=0;
     float jitterPixels[2]{};
-    Camera camera{};
     bool resetHistory=true;
     bool temporalReady() const {
-        return motion && color && depth && output && camera.nearPlane>0 &&
-            camera.farPlane>camera.nearPlane && camera.fov>0 && dtMilliseconds>0;
+        return motion && color && depth && output;
     }
 };
 // Temporal inputs are NON_PIXEL_SHADER_RESOURCE, the separate output is UAV.
 // Native copy keeps both targets in RENDER_TARGET. No HUD is in color.
-// Providers never submit/reset the host list. Presentation belongs to FG.
+// The host owns the command list and swap chain.
 struct Provider {
     virtual Extent selectSize(Extent output,UINT quality){return output;}
     virtual bool setup(const Config&)=0;

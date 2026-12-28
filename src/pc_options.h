@@ -4,20 +4,17 @@
 namespace pcOptions {
 namespace text {
 struct Label {
-    const char* en;
-    const char* localized[size(gameFiles::locales)];
+    const char* localized[gameFiles::stockLanguages+size(gameFiles::locales)];
     const char* get() const {
         const U lang=selectedLanguage();
-        return lang>=gameFiles::stockLanguages && lang<gameFiles::languageTotal
-            ?localized[lang-gameFiles::stockLanguages]:en;
+        return localized[lang<gameFiles::languageTotal?lang:0];
     }
 };
 #include "pc_text.h"
 }
-enum Setting : U {resolution,vsync,fullscreen,fps,aa,af,distance,density,sr,quality,fg,factor,count};
-// These IDs are persisted in pc-settings.ini. Leave retired ID 1 out of the
-// choices so older profiles fall back to off without changing other settings.
-enum Backend : U { Native=0, FSR=2, XeSS=3 };
+enum Setting : U {resolution,vsync,fullscreen,fps,aa,af,distance,density,xess,reflections,ambientOcclusion,globalIllumination,count};
+static_assert(count==3*4); // Display, Graphics and Advanced share four selectors.
+enum XeMode : U { Native=0, Quality=1, Balanced=2, Performance=3 };
 struct Row {
     const wchar_t* key;
     text::Label title;
@@ -32,48 +29,25 @@ static const Row rows[count]={
     {L"Anisotropy",text::af,{1,4,8,16}},
     {L"DrawDistance",text::distance,{1,2,4,6}},
     {L"NPCDensity",text::density,{1,2,3,4}},
-    {L"SuperResolution",text::sr,{Native,FSR,XeSS}},
-    {L"UpscaleQuality",text::quality,{0,1,2}},
-    {L"FrameGeneration",text::fg,{Native,FSR,XeSS}},
-    {L"FrameMultiplier",text::factor,{2,3,4}}
+    {L"XeSS",text::xess,{Native,Quality,Balanced,Performance}},
+    {L"EnhancedReflections",text::reflections,{0,1}},
+    {L"AmbientOcclusion",text::ambientOcclusion,{0,1}},
+    {L"GlobalIllumination",text::globalIllumination,{0,1}}
 };
 static U width=2560,cap=defaultFps;
 static bool verticalSync=false,borderless=false,smaa=true;
+// These can change without rebuilding the swap chain or restarting SR.
+static bool reflect=false,gtao=false,ssgi=false;
 static U height(){return width*9/16;}
 static fs::path config;
 static U page=2;
-struct Advanced {
-    U superResolution=0,qualityMode=2,generation=0,multiplier=2;
-    bool operator==(const Advanced&)const=default;
-};
-static Advanced advanced;
-struct Capabilities {
-    bool sr[XeSS+1]{true};
-    U maxFactor[XeSS+1]{};
-};
-static Capabilities caps;
+static XeMode xeMode=Native;
+static bool xeSupported=false;
 static void validate(){
-    if(!caps.sr[advanced.superResolution])advanced.superResolution=0;
-    U limit=caps.maxFactor[advanced.generation];
-    if(limit<2)advanced.generation=0;
-    else advanced.multiplier=min(advanced.multiplier,limit);
-}
-static bool available(Setting item,U v){
-    if(item==sr)return caps.sr[v];
-    if(item==fg)return !v || caps.maxFactor[v]>=2;
-    if(item==factor)return v<=caps.maxFactor[advanced.generation];
-    return true;
+    if(!xeSupported)xeMode=Native;
 }
 static bool locked(Setting item){
-    if(item==aa)return advanced.superResolution!=0;
-    if(item==quality)return !advanced.superResolution;
-    auto& list=rows[item].choices;
-    return count_if(list.begin(),list.end(),[&](U v){return available(item,v);})<2;
-}
-static const char* backendName(U id){
-    if(id==FSR)return "FSR 3";
-    if(id==XeSS)return "XeSS";
-    return text::off.get();
+    return (item==aa && xeMode!=Native) || (item==xess && !xeSupported);
 }
 
 static float value(Setting item){
@@ -86,10 +60,10 @@ static float value(Setting item){
     case af:return float(worldSettings.anisotropy());
     case distance:return worldSettings.drawDistance;
     case density:return worldSettings.traffic;
-    case sr:return float(advanced.superResolution);
-    case quality:return float(advanced.qualityMode);
-    case fg:return float(advanced.generation);
-    case factor:return float(advanced.multiplier);
+    case xess:return float(xeMode);
+    case reflections:return reflect;
+    case ambientOcclusion:return gtao;
+    case globalIllumination:return ssgi;
     default:return 0;
     }
 }
@@ -102,12 +76,14 @@ static string format(Setting item){
     const auto v=value(item);
     switch(item){
     case resolution:return to_string(width)+"×"+to_string(height());
-    case vsync:case fullscreen:return (v?text::on:text::off).get();
+    case vsync:case fullscreen:case reflections:case ambientOcclusion:case globalIllumination:
+        return (v?text::on:text::off).get();
     case fps:return to_string(cap)+" FPS";
-    case aa:if(locked(aa))return backendName(advanced.superResolution);
+    case aa:if(locked(aa))return text::xess.get();
         return smaa?"SMAA":text::off.get();
-    case sr:case fg:return backendName(U(v));
-    case quality:return (v==0?text::performance:v==1?text::balanced:text::qualityMode).get();
+    case xess:
+        if(xeMode==Native)return selectedLanguage()==0?"OFF":text::off.get();
+        return (xeMode==Quality?text::qualityMode:xeMode==Balanced?text::balanced:text::performance).get();
     case af:if(v==1)return text::off.get();break;
     case density:
         if(v!=worldSettings.pedestrians)return multiplier(v)+" / "+multiplier(worldSettings.pedestrians);
@@ -128,10 +104,10 @@ static void setValue(Setting item,U v,bool save){
         if(!stepHz){fpsCap=cap;deadline=now();}
         break;
     case aa:smaa=v!=0;break;
-    case sr:advanced.superResolution=v;break;
-    case quality:advanced.qualityMode=v;break;
-    case fg:advanced.generation=v;break;
-    case factor:advanced.multiplier=v;break;
+    case xess:xeMode=XeMode(v);break;
+    case reflections:reflect=v!=0;break;
+    case ambientOcclusion:gtao=v!=0;break;
+    case globalIllumination:ssgi=v!=0;break;
     case af:worldSettings.setAnisotropy(v);break;
     case distance:worldSettings.drawDistance=float(v);break;
     case density:
@@ -152,6 +128,12 @@ static void load(const set<Setting>& overrides){
         if(overrides.contains(item))continue;
         const Row& row=rows[i];
         U v=GetPrivateProfileIntW(L"PC",row.key,-1,config.c_str());
+        // Only old backend 3 was XeSS. Preserve its preset until the user
+        // saves the combined selector. Retired backends stay at native size.
+        if(item==xess && v==~0u && GetPrivateProfileIntW(L"PC",L"SuperResolution",0,config.c_str())==3){
+            U preset=GetPrivateProfileIntW(L"PC",L"UpscaleQuality",2,config.c_str());
+            v=preset==0?Performance:preset==1?Balanced:Quality;
+        }
         if(find(row.choices.begin(),row.choices.end(),v)!=row.choices.end())setValue(item,v,false);
     }
     report("PC display %ux%u vsync=%d fullscreen=%d fps=%u",width,height(),verticalSync,borderless,cap);
@@ -161,13 +143,10 @@ static void cycle(Setting item,bool right){
     const auto& levels=rows[item].choices;
     auto it=find(levels.begin(),levels.end(),value(item));
     // A one-off CLI value can be outside the menu's allowed choices.
-    do{
-        if(it==levels.end())it=right?levels.begin():levels.end()-1;
-        else if(right){if(++it==levels.end())it=levels.begin();}
-        else{if(it==levels.begin())it=levels.end();--it;}
-    }while(!available(item,*it));
+    if(it==levels.end())it=right?levels.begin():levels.end()-1;
+    else if(right){if(++it==levels.end())it=levels.begin();}
+    else{if(it==levels.begin())it=levels.end();--it;}
     setValue(item,*it,true);
-    validate();
 }
 
 // 3.1.2 Widgets::IGMenu, Widgets::Controls and RenderFX. The same movie
@@ -201,11 +180,12 @@ static void refresh(U panel){
         setText(fx,"widgetControls.txtTitle"+to_string(i),rows[item].title.get());
         setText(fx,"widgetControls.txtValue"+to_string(i),format(item));
         const bool off=locked(item);
-        for(const char* part:{"txtTitle","txtValue","btnLeft","btnRight"}){
+        for(string_view part:{"txtTitle","txtValue","btnLeft","btnRight"}){
             U name=stringG(("widgetControls."+string(part)+to_string(i)).c_str());
-            if(part[0]=='b')callG(0x3dd411,{fx,name,!off});
+            const bool button=part.starts_with("btn");
+            if(button)callG(0x3dd411,{fx,name,!off});
             // RenderFX::SetColorTransform uses ARGB multiply then add.
-            callG(0x3dd47d,{fx,name,off?(part[0]=='b'?0xff7e7c7du:0xff000000u):0xffffffffu,off?0x00929292u:0u});
+            callG(0x3dd47d,{fx,name,off?(button?0xff7e7c7du:0xff000000u):0xffffffffu,off?0x00929292u:0u});
             freeG(name);
         }
     }
@@ -238,7 +218,7 @@ static void event(U panel,U e){
     if(name.size()!=(right?9:8) || name.back()<'0' || name.back()>'3')return;
     ram[e+0x24]=1;
     auto item=Setting((page-2)*4+name.back()-'0');
-    if(locked(item))return;
+    if(item>=count || locked(item))return;
     callG(0x2d7d7d,{callG(0x2c34a1),0xdc,0});
     cycle(item,right);
     refresh(panel);

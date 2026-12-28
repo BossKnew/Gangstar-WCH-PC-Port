@@ -1,7 +1,6 @@
 #pragma once
 #include "core.h"
 #include <dxgi1_6.h>
-#include <d3dcompiler.h>
 #include <wrl/client.h>
 #include "upscale.h"
 #include "shader.h"
@@ -18,7 +17,6 @@ static HMODULE loadSdk(const wchar_t* name){
     return h;
 }
 }
-#include "fsr3.h"
 #include "xess.h"
 #endif
 static upscale::Extent renderSize{},outputSize{};
@@ -41,6 +39,8 @@ struct Arena {
 };
 struct Pipeline {
     bool packedCity=false;
+    bool diffuse=false; // Additional unreflected colour and SSGI weight.
+    U surface=0; // fixed function, vehicle, transparent water, terrain water
     U aux=0; // 0 color, 1 motion, 2 preserve motion
     U type=3,src=1,dst=0,mask=15,cull=1,front=1,depth=0,write=1;
     U stencil=0,readMask=255,writeMask=255,op0=0x1e00,op1=0x1e00,op2=0x1e00;
@@ -113,17 +113,58 @@ struct Renderer {
     Resource stampBuffer;
     UINT64 frequency=0;
     U stampCapacity=0;
+    ComPtr<IDXGIAdapter3> memoryStats;
+    Q peakLocal=0;
+    static constexpr U stampsPerFrame=11;
+    vector<B> effectSamples;
+    void stamp(U slot){
+        if(frame<stampCapacity)list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,stampsPerFrame*frame+slot);
+    }
     Arena pool[buffers],*arena=nullptr;
     Resource back[buffers],scene,depth;
-    Resource fullScene,hudDepth,motion,depthCopy,resolved,hudless;
+    Resource fullScene,hudDepth,motion,depthCopy,resolved;
     static constexpr U fullRT=2*buffers+3,motionRT=fullRT+1,depthRT=fullRT+2;
+    static constexpr U fxRT=depthRT+1;
+    static constexpr U diffuseRT=fxRT+7,guideRT=diffuseRT+1,bounceRT=guideRT+1,filteredRT=bounceRT+1;
+    // Single-texture triangle lists can reuse this frame's uploaded geometry.
+    struct SceneDraw {
+        Pipeline pipeline;
+        D3D12_VERTEX_BUFFER_VIEW vertices;
+        D3D12_INDEX_BUFFER_VIEW indices;
+        D3D12_VIEWPORT viewport;
+        D3D12_RECT rect;
+        Q constants;
+        U count,texture,sampler;
+        int base;
+        U af=0;
+    };
+    vector<SceneDraw> cutoutEdges;
+    struct {
+        bool ao=false,reflection=false,gi=false,prepared=false,tried=false;
+        vector<SceneDraw> terrain;
+        Q constants=0;
+        U sky=0,visualize=0;
+        Resource linear,raw,filtered,color;
+        Resource diffuse,guide,bounce,indirect;
+        U diffuseId=0,guideId=0,bounceId=0,indirectId=0;
+        upscale::Extent half{};
+        ComPtr<ID3D12PipelineState> normals,gather,filterGI,addGI,inspectGI;
+        U linearId=0,mipId[5]{},rawId=0,filteredId=0,colorId=0;
+        ComPtr<ID3D12PipelineState> unpack,reduce,integrate,denoise,multiply,inspect;
+        U frames=0,carDraws=0,waterDraws=0,coastDraws=0,invalid=0;
+    } fx;
+    void resetEffects();
+    void beginEffects();
+    bool captureEffects(const float* projection,float minZ,float maxZ);
+    void prepareEffects();
+    bool writingDiffuse()const{return fx.gi && fx.constants && !fx.prepared && !hud && !useFullScene();}
+    void bindReflection();
+    void drawCoast();
     U depthId=0,sceneId=0,dsvStep=0;
     ComPtr<ID3D12PipelineState> depthPass,restorePass;
-    ComPtr<ID3DBlob> motionPS;
     ComPtr<ID3D12DescriptorHeap> rtv,dsv,srv,samplers;
     U rtvStep=0,srvStep=0,sampStep=0,backId=0;
     ComPtr<ID3D12RootSignature> signature;
-    ComPtr<ID3DBlob> vs,ps;
     map<Pipeline,ComPtr<ID3D12PipelineState>> states;
     vector<U> freeIds;
     U nextId=1;
@@ -131,16 +172,14 @@ struct Renderer {
     double lastTime=0;
     upscale::Native native;
 #ifdef WCH_WITH_SDK
-    upscale::FidelityFX amd;
     upscale::Xe xe;
 #endif
     upscale::Provider* up=&native;
     TemporalHistory history;
-    pcOptions::Advanced settings{};
+    pcOptions::XeMode xeMode=pcOptions::Native;
     upscale::Extent internal{};
-    upscale::Frame inputs{};
-    bool temporal=false,interpolate=false,needsRefresh=false;
-    U evaluated=0,prepared=0;
+    bool temporal=false,needsRefresh=false;
+    U evaluated=0;
     float mipBias=0;
     bool useFullScene()const{return !temporal && fullScene;}
     bool useHudDepth()const{return hudDepth && (hud || useFullScene());}
@@ -152,14 +191,12 @@ struct Renderer {
         list->ClearRenderTargetView(colorHandle(motionRT),zero,rect?1:0,rect);
     }
     void configure(upscale::Extent size);
-    bool createChain(const upscale::Config& c);
+    void createChain();
     void teardown();
     void createTemporalTargets(D3D12_RESOURCE_DESC rt,D3D12_DEPTH_STENCIL_VIEW_DESC dv,D3D12_CLEAR_VALUE cv);
     void fullscreenPass(ID3D12PipelineState* state,U input,D3D12_CPU_DESCRIPTOR_HANDLE dest,upscale::Extent size);
     void composeTemporal(bool beforeHud);
-    void prepareGeneration();
-    void disableGeneration();
-    void reject(bool fg);
+    void rejectUpscaler();
     struct {
         bool enabled=false;
         U frames=0;
@@ -197,7 +234,7 @@ struct Renderer {
             D3D12_DESCRIPTOR_HEAP_DESC d{type,n,visible?D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE:D3D12_DESCRIPTOR_HEAP_FLAG_NONE};
             DX(dev->CreateDescriptorHeap(&d,IID_PPV_ARGS(&heap)));return dev->GetDescriptorHandleIncrementSize(type);
         };
-        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,depthRT+1,false);
+        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,filteredRT+1,false);
         dsvStep=make(dsv,D3D12_DESCRIPTOR_HEAP_TYPE_DSV,2,false);
         srvStep=make(srv,D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,8192,true);
         sampStep=make(samplers,D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,samplerCount,true);
@@ -223,38 +260,53 @@ struct Renderer {
             for(U variant=0;variant<afVariants;variant++)makeSampler(variant<<3,af);
     }
     void createShaders(){
-        D3D12_ROOT_PARAMETER p[5]{};D3D12_DESCRIPTOR_RANGE ranges[4]{};
+        D3D12_ROOT_PARAMETER p[9]{};D3D12_DESCRIPTOR_RANGE ranges[7]{};
         p[0].ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV;
         for(U i=0;i<4;i++){
             ranges[i]={i<2?D3D12_DESCRIPTOR_RANGE_TYPE_SRV:D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER,1,i%2,0,0};
             p[i+1].ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
             p[i+1].DescriptorTable={1,&ranges[i]};p[i+1].ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL;
         }
-        D3D12_ROOT_SIGNATURE_DESC rd{5,p,0,nullptr,D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
+        // Additional SRVs for linear depth, opaque colour and the game's sky.
+        for(U i=4;i<7;i++){
+            ranges[i]={D3D12_DESCRIPTOR_RANGE_TYPE_SRV,1,i-2,0,0};
+            p[i+1].ParameterType=D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE;
+            p[i+1].DescriptorTable={1,&ranges[i]};p[i+1].ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL;
+        }
+        p[8].ParameterType=D3D12_ROOT_PARAMETER_TYPE_CBV;p[8].Descriptor.ShaderRegister=1;
+        D3D12_STATIC_SAMPLER_DESC clampSampler{};
+        clampSampler.Filter=D3D12_FILTER_MIN_MAG_LINEAR_MIP_POINT;
+        clampSampler.AddressU=clampSampler.AddressV=clampSampler.AddressW=D3D12_TEXTURE_ADDRESS_MODE_CLAMP;
+        clampSampler.ComparisonFunc=D3D12_COMPARISON_FUNC_ALWAYS;
+        clampSampler.MaxLOD=0;clampSampler.ShaderRegister=2;
+        clampSampler.ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL;
+        D3D12_ROOT_SIGNATURE_DESC rd{9,p,1,&clampSampler,D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
         ComPtr<ID3DBlob> data,err;
         DX(D3D12SerializeRootSignature(&rd,D3D_ROOT_SIGNATURE_VERSION_1,&data,&err));
         DX(dev->CreateRootSignature(0,data->GetBufferPointer(),data->GetBufferSize(),IID_PPV_ARGS(&signature)));
-        auto compile=[&](auto& blob,const char* name,const char* stage){
-            auto hr=D3DCompile(shader,sizeof(shader)-1,nullptr,nullptr,nullptr,name,stage,D3DCOMPILE_OPTIMIZATION_LEVEL3,0,&blob,&err);
-            if(err)report("HLSL %s",(char*)err->GetBufferPointer());DX(hr);
-        };
-        compile(vs,"vsMain","vs_5_1");compile(ps,"psMain","ps_5_1");
-        compile(motionPS,"psMotion","ps_5_1");
-        ComPtr<ID3DBlob> fullVS;
-        compile(fullVS,"vsFull","vs_5_1");
-        auto pass=[&](const char* name,DXGI_FORMAT format,auto& dest){
-            ComPtr<ID3DBlob> pixel;compile(pixel,name,"ps_5_1");
-            D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
-            d.pRootSignature=signature.Get();d.SampleMask=~0u;d.SampleDesc.Count=1;
-            d.VS={fullVS->GetBufferPointer(),fullVS->GetBufferSize()};
-            d.PS={pixel->GetBufferPointer(),pixel->GetBufferSize()};
-            d.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
-            d.RasterizerState.FillMode=D3D12_FILL_MODE_SOLID;d.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;
-            d.RasterizerState.DepthClipEnable=TRUE;
-            d.NumRenderTargets=1;d.RTVFormats[0]=format;d.BlendState.RenderTarget[0].RenderTargetWriteMask=15;
-            DX(dev->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&dest)));
-        };
-        pass("psDepth",DXGI_FORMAT_R32_FLOAT,depthPass);pass("psFallback",rgba,restorePass);
+        using namespace sceneShaders;
+        fullscreenShader(depthPass,code(psDepth),DXGI_FORMAT_R32_FLOAT);
+        fullscreenShader(restorePass,code(psFallback),rgba);
+    }
+    enum class Composite { replace,multiply,add };
+    void fullscreenShader(ComPtr<ID3D12PipelineState>& dest,D3D12_SHADER_BYTECODE pixel,
+                          DXGI_FORMAT format,Composite op=Composite::replace){
+        D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
+        d.pRootSignature=signature.Get();d.SampleMask=~0u;d.SampleDesc.Count=1;
+        d.VS=sceneShaders::code(sceneShaders::vsFull);d.PS=pixel;
+        d.PrimitiveTopologyType=D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+        d.RasterizerState.FillMode=D3D12_FILL_MODE_SOLID;
+        d.RasterizerState.CullMode=D3D12_CULL_MODE_NONE;d.RasterizerState.DepthClipEnable=TRUE;
+        d.NumRenderTargets=1;d.RTVFormats[0]=format;
+        auto& b=d.BlendState.RenderTarget[0];b.RenderTargetWriteMask=15;
+        if(op!=Composite::replace){
+            b.BlendEnable=TRUE;b.RenderTargetWriteMask=7;
+            b.SrcBlend=op==Composite::add?D3D12_BLEND_ONE:D3D12_BLEND_ZERO;
+            b.DestBlend=op==Composite::add?D3D12_BLEND_ONE:D3D12_BLEND_SRC_COLOR;
+            b.SrcBlendAlpha=D3D12_BLEND_ZERO;b.DestBlendAlpha=D3D12_BLEND_ONE;
+            b.BlendOp=b.BlendOpAlpha=D3D12_BLEND_OP_ADD;
+        }
+        DX(dev->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&dest)));
     }
     ComPtr<ID3D12InfoQueue> debugQueue;
     void checkDebug(){
@@ -286,14 +338,10 @@ struct Renderer {
         if(debug)DX(dev.As(&debugQueue));
 #ifdef WCH_WITH_SDK
         double probeTime=now();
-        amd.probe(dev.Get(),adapterDesc,window!=nullptr);
-        xe.probe(dev.Get(),adapterDesc,window!=nullptr);
-        if(verbose)report("FSR/XeSS probe %.2f ms",1000*(now()-probeTime));
+        xe.probe(dev.Get());
+        if(verbose)report("XeSS probe %.2f ms",1000*(now()-probeTime));
 #endif
-        auto& caps=pcOptions::caps;
-        report("SDK support SR FSR3=%d XeSS=%d FG max FSR3=%u XeSS=%u",
-            caps.sr[pcOptions::FSR],caps.sr[pcOptions::XeSS],
-            caps.maxFactor[pcOptions::FSR],caps.maxFactor[pcOptions::XeSS]);
+        report("SDK support XeSS=%d",pcOptions::xeSupported);
         pcOptions::validate();
         report("D3D12 adapter=%ls render=%ux%u output=%ux%u samples=1",adapterDesc.Description,renderSize.width,renderSize.height,outputSize.width,outputSize.height);
         report("D3D12 scene AF=%ux (1x=off)",worldSettings.anisotropy());
@@ -302,9 +350,10 @@ struct Renderer {
         DX(dev->CreateFence(0,D3D12_FENCE_FLAG_NONE,IID_PPV_ARGS(&fence)));
         if(stampCapacity){
             DX(queue->GetTimestampFrequency(&frequency));
-            D3D12_QUERY_HEAP_DESC q{D3D12_QUERY_HEAP_TYPE_TIMESTAMP,stampCapacity*2,0};
+            adapter.As(&memoryStats);effectSamples.resize(stampCapacity);
+            D3D12_QUERY_HEAP_DESC q{D3D12_QUERY_HEAP_TYPE_TIMESTAMP,stampCapacity*stampsPerFrame,0};
             DX(dev->CreateQueryHeap(&q,IID_PPV_ARGS(&queries)));
-            stampBuffer=buffer(stampCapacity*16,true);
+            stampBuffer=buffer(stampCapacity*stampsPerFrame*8,true);
         }
         frameTimer=CreateWaitableTimerExW(nullptr,nullptr,CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,TIMER_ALL_ACCESS);
         fenceEvent=CreateEventW(nullptr,FALSE,FALSE,nullptr);
@@ -335,7 +384,7 @@ struct Renderer {
             dev->CreateRenderTargetView(back[i].Get(),&colorView,dest);dest.ptr+=rtvStep;
         }
         rt.Width=internal.width;rt.Height=internal.height;
-        if(settings.superResolution)rt.Format=rgba;
+        if(xeMode)rt.Format=rgba;
         // The engine clears its scene to opaque black, including the menu.
         D3D12_CLEAR_VALUE sceneClear{};sceneClear.Format=rgba;sceneClear.Color[3]=1.f;
         scene=resource(rt,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_HEAP_TYPE_DEFAULT,&sceneClear);
@@ -345,7 +394,8 @@ struct Renderer {
         depth=resource(rt,D3D12_RESOURCE_STATE_DEPTH_WRITE,D3D12_HEAP_TYPE_DEFAULT,&cv);
         D3D12_DEPTH_STENCIL_VIEW_DESC dv{depthFormat,D3D12_DSV_DIMENSION_TEXTURE2D};
         dev->CreateDepthStencilView(depth.Get(),&dv,dsv->GetCPUDescriptorHandleForHeapStart());
-        if(settings.superResolution || settings.generation)createTemporalTargets(rt,dv,cv);
+        depthId=view(depth.Get(),DXGI_FORMAT_R24_UNORM_X8_TYPELESS,depthId);
+        if(xeMode)createTemporalTargets(rt,dv,cv);
     }
     void wait(Q value){
         if(fence->GetCompletedValue()<value){
@@ -358,37 +408,37 @@ struct Renderer {
         ID3D12DescriptorHeap* heaps[]={srv.Get(),samplers.Get()};
         list->SetDescriptorHeaps(2,heaps);list->SetGraphicsRootSignature(signature.Get());
         auto z=depthView();
-        D3D12_CPU_DESCRIPTOR_HANDLE targets[]={target(),colorHandle(motionRT)};
-        list->OMSetRenderTargets(temporal && !hud?2:1,targets,FALSE,&z);
+        D3D12_CPU_DESCRIPTOR_HANDLE targets[3]={target()};
+        U count=1;
+        if(temporal && !hud)targets[count++]=colorHandle(motionRT);
+        if(writingDiffuse())targets[count++]=colorHandle(diffuseRT);
+        list->OMSetRenderTargets(count,targets,FALSE,&z);
     }
     void begin(bool playing=false){
         checkDebug();
         const upscale::Extent size{pcOptions::width,pcOptions::height()};
-        if(size!=outputSize || settings!=pcOptions::advanced)configure(size);
+        if(size!=outputSize || xeMode!=pcOptions::xeMode)configure(size);
         if(needsRefresh && ram){
             auto panel=pcOptions::widget(guest::menus,8);
             if(panel && ram[panel+0x10])pcOptions::refresh(panel);
             needsRefresh=false;
         }
-        temporal=playing && (settings.superResolution || settings.generation);
+        temporal=playing && xeMode;
         renderSize=temporal?internal:outputSize;
         if(!temporal)historyReset=true;
-        else history.begin(historyReset || now()-lastTime>.2,settings.superResolution!=0);
-        interpolate=false;
-#ifdef WCH_WITH_SDK
-        xe.begin(U(serial+1));
-#endif
-        smaa.enabled=pcOptions::smaa && !settings.superResolution;
+        else history.begin(historyReset || now()-lastTime>.2);
+        smaa.enabled=pcOptions::smaa && !xeMode;
         backId=swapchain?swapchain->GetCurrentBackBufferIndex():frame%buffers;
         arena=&pool[backId];wait(arena->done);
         for(auto i:arena->ids)freeIds.push_back(i);
         arena->ids.clear();arena->retired.clear();arena->cursor=0;
         DX(arena->commands->Reset());DX(list->Reset(arena->commands.Get(),nullptr));
+        beginEffects();
         if(smaa.enabled){
             if(!smaa.signature)setupSmaa();
             if(!smaa.edges)createSmaaTargets();
         }
-        if(frame<stampCapacity)list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame);
+        stamp(0);
         barrier(back[backId].Get(),D3D12_RESOURCE_STATE_PRESENT,D3D12_RESOURCE_STATE_RENDER_TARGET);
         if(temporal){
             barrier(motion.Get(),D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE,D3D12_RESOURCE_STATE_RENDER_TARGET);
@@ -399,6 +449,7 @@ struct Renderer {
     }
     void compose(bool beforeHud){
         if(hud)return;
+        flushCutoutEdges();
         sceneDraws=draws;sceneTriangles=triangles;
         if(temporal)composeTemporal(beforeHud);
         else if(smaa.enabled && beforeHud && sceneDraws)applySmaa();
@@ -409,9 +460,6 @@ struct Renderer {
     }
     void finish(const char* capture){
         compose(false);
-#ifdef WCH_WITH_SDK
-        prepareGeneration();
-#endif
         Resource readback;
         auto* image=back[backId].Get();
         if(capture){
@@ -424,30 +472,24 @@ struct Renderer {
             barrier(image,D3D12_RESOURCE_STATE_COPY_SOURCE,D3D12_RESOURCE_STATE_PRESENT);
         }else barrier(image,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PRESENT);
         if(frame<stampCapacity){
-            list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame+1);
-            list->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,2*frame,2,stampBuffer.Get(),16ull*frame);
+            stamp(1);
+            effectSamples[frame]=fx.prepared?1+2*fx.ao+4*fx.reflection+8*fx.gi:0;
+            U start=stampsPerFrame*frame;
+            list->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,start,
+                fx.prepared?stampsPerFrame:2,stampBuffer.Get(),8ull*start);
+            if(memoryStats && !(frame%30)){
+                DXGI_QUERY_VIDEO_MEMORY_INFO info{};
+                if(SUCCEEDED(memoryStats->QueryVideoMemoryInfo(0,DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&info)))
+                    peakLocal=max(peakLocal,info.CurrentUsage);
+            }
         }
         DX(list->Close());ID3D12CommandList* submit[]={list.Get()};
-#ifdef WCH_WITH_SDK
-        xe.mark(U(serial+1),XELL_SIMULATION_END);
-        xe.mark(U(serial+1),XELL_RENDERSUBMIT_START);
-#endif
         queue->ExecuteCommandLists(1,submit);
-#ifdef WCH_WITH_SDK
-        xe.mark(U(serial+1),XELL_RENDERSUBMIT_END);
-#endif
         pace();
         presentStart=now();
         if(swapchain){
             const bool sync=pcOptions::verticalSync;
-#ifdef WCH_WITH_SDK
-            xe.mark(U(serial+1),XELL_PRESENT_START);
-#endif
             auto status=swapchain->Present(sync?1:0,!sync && swapFlags?DXGI_PRESENT_ALLOW_TEARING:0);DX(status);
-#ifdef WCH_WITH_SDK
-            xe.mark(U(serial+1),XELL_PRESENT_END);
-            if(!xe.afterPresent())reject(true);
-#endif
             if(status==S_OK)++presentOk;
             if(status==DXGI_STATUS_OCCLUDED)++occluded;
         }
@@ -477,7 +519,7 @@ struct Renderer {
         arena->cursor=pos+n;return arena->mapping+pos;
     }
     U view(ID3D12Resource* texture,DXGI_FORMAT format=DXGI_FORMAT_UNKNOWN,U index=0,
-           U mapping=D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING){
+           U mapping=D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,U mip=0,U levels=UINT(-1)){
         if(!index){
             if(freeIds.empty())index=nextId++;
             else{index=freeIds.back();freeIds.pop_back();}
@@ -487,7 +529,7 @@ struct Renderer {
         D3D12_SHADER_RESOURCE_VIEW_DESC desc{};
         desc.Format=format;desc.ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D;
         desc.Shader4ComponentMapping=mapping;
-        desc.Texture2D.MipLevels=UINT(-1);
+        desc.Texture2D.MostDetailedMip=mip;desc.Texture2D.MipLevels=levels;
         dev->CreateShaderResourceView(texture,format==DXGI_FORMAT_UNKNOWN?nullptr:&desc,h);return index;
     }
     D3D12_GPU_DESCRIPTOR_HANDLE textureHandle(U id) const {
@@ -499,13 +541,25 @@ struct Renderer {
         auto h=samplers->GetGPUDescriptorHandleForHeapStart();h.ptr+=samplerIndex(sampler,afIndex)*sampStep;
         list->SetGraphicsRootDescriptorTable(3+unit,h);
     }
+    void replay(const SceneDraw& draw){
+        list->SetPipelineState(pipeline(draw.pipeline));
+        list->SetGraphicsRootConstantBufferView(0,draw.constants);
+        useTexture(0,draw.texture,draw.sampler,draw.af);
+        list->RSSetViewports(1,&draw.viewport);list->RSSetScissorRects(1,&draw.rect);
+        list->IASetVertexBuffers(0,1,&draw.vertices);list->IASetIndexBuffer(&draw.indices);
+        list->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
+        list->DrawIndexedInstanced(draw.count,1,0,draw.base,0);
+    }
+    void flushCutoutEdges(){
+        for(const auto& edge:cutoutEdges)replay(edge);
+        cutoutEdges.clear();
+    }
     ID3D12PipelineState* pipeline(const Pipeline& p){
         auto& cached=states[p];if(cached)return cached.Get();
         D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
         d.pRootSignature=signature.Get();
-        d.VS={vs->GetBufferPointer(),vs->GetBufferSize()};
-        auto& pixel=p.aux?motionPS:ps;
-        d.PS={pixel->GetBufferPointer(),pixel->GetBufferSize()};
+        const auto& material=p.diffuse?sceneShaders::diffuseMaterials[p.surface]:sceneShaders::materials[p.surface];
+        d.VS=material.vs;d.PS=p.aux?material.motion:material.ps;
         D3D12_INPUT_ELEMENT_DESC layout[]={
             {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0},
             {"COLOR",0,DXGI_FORMAT_R8G8B8A8_UNORM,0,12},
@@ -543,6 +597,13 @@ struct Renderer {
             aux.SrcBlend=aux.SrcBlendAlpha=D3D12_BLEND_ONE;
             aux.DestBlend=aux.DestBlendAlpha=D3D12_BLEND_INV_SRC_ALPHA;
         }
+        if(p.diffuse){
+            U index=d.NumRenderTargets++;
+            d.RTVFormats[index]=rgba;
+            d.BlendState.IndependentBlendEnable=TRUE;
+            auto& source=d.BlendState.RenderTarget[index];
+            source.RenderTargetWriteMask=p.depth && p.write?15:0;
+        }
         DX(dev->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&cached)));return cached.Get();
     }
     void shutdown(const string& tag){
@@ -552,20 +613,33 @@ struct Renderer {
             DX(stampBuffer->Map(0,nullptr,(void**)&stamps));
             ofstream stats(gameRoot/(tag+"-gpu.csv"));
             stats<<"frame,gpu_ms\n";
-            for(U i=0;i<min(frame,stampCapacity);i++)stats<<i<<","<<(stamps[i*2+1]-stamps[i*2])*1000./frequency<<"\n";
+            ofstream effects(gameRoot/(tag+"-effects.csv"));
+            effects<<"frame,linear_ms,gtao_ms,snapshot_ms,terrain_water_ms,gi_gather_ms,gi_filter_ms,gi_resolve_ms\n";
+            for(U i=0;i<min(frame,stampCapacity);i++){
+                auto t=stamps+i*stampsPerFrame;
+                auto elapsed=[&](U j){return (t[j+1]-t[j])*1000./frequency;};
+                stats<<i<<","<<elapsed(0)<<"\n";
+                B mask=effectSamples[i];if(!mask)continue;
+                effects<<i<<","<<elapsed(2)<<","<<(mask&2?elapsed(3):0)<<","
+                       <<(mask&4?elapsed(7):0)<<","<<(mask&4?elapsed(9):0)<<","
+                       <<(mask&8?elapsed(4):0)<<","<<(mask&8?elapsed(5):0)<<","<<(mask&8?elapsed(6):0)<<"\n";
+            }
+            if(peakLocal)report("DXGI peak local usage %.2f MiB (sampled every 30 frames)",peakLocal/1048576.);
             stampBuffer->Unmap(0,nullptr);
         }
         report("SMAA 1x applied frames=%u",smaa.frames);
+        if(fx.frames || fx.invalid)report("FX prepared=%u vehicleDraws=%u waterDraws=%u terrainReplays=%u invalid=%u",
+            fx.frames,fx.carDraws,fx.waterDraws,fx.coastDraws,fx.invalid);
         report("DXGI S_OK=%llu occluded=%llu",presentOk,occluded);
         teardown();
 #ifdef WCH_WITH_SDK
-        report("Temporal SR frames=%u FG prepared=%u generated FSR3=%u XeSS=%u",
-            evaluated,prepared,amd.generated.load(),xe.generated);
+        report("Temporal SR frames=%u",evaluated);
 #endif
         checkDebug();CloseHandle(fenceEvent);if(frameTimer)CloseHandle(frameTimer);
     }
 };
 #include "smaa.h"
 #include "presentation.h"
+#include "effects.h"
 static Renderer dx;
 static void endScene(){dx.compose(true);}

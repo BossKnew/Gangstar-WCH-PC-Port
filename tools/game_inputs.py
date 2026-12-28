@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 # PC build number. The Android data and APK still target version 3.1.2.
-PC_VERSION = '1.3.1'
+PC_VERSION = '2.0.0'
 ANDROID = ROOT / 'GameFiles'
 if not ANDROID.is_dir():
     ANDROID = ROOT.parent / 'GangstarWCH-Android'
@@ -121,9 +121,10 @@ class LanguagePack(NamedTuple):
     directory: str
 
 
-# Persisted indices and pc-settings.tsv columns are append-only. The first
-# seven slots are supplied by the game, followed by the original Chinese pair.
-STOCK = 7
+# The indices are persisted. Keep the original 3.1.2 language table in order
+# and append new packs after the existing entries.
+STOCK_LANGUAGES = ('english', 'french', 'german', 'spanish', 'italian', 'japanese', 'brazilian')
+STOCK = len(STOCK_LANGUAGES)
 PACKS = (
     LanguagePack('zh-CN', 'chinese', '简体中文', 'strings'),
     LanguagePack('zh-TW', 'taiwan', '繁體中文', 'strings-TW'),

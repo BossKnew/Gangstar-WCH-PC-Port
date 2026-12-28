@@ -23,7 +23,7 @@ struct Constants {
     Vec fogColor{},fog{0,1,1,0},opts{},control{};
     Light lights[8];
     WorldSettings::HazeCurve haze{};
-    upscale::XMFLOAT4X4 previousClip{};
+    TemporalHistory::Matrix previousClip{};
     Vec jitterBias{},pixels{};
 } constants;
 static_assert(sizeof(Constants)==1008);
@@ -63,6 +63,29 @@ struct Array {
     }
 };
 struct Texture {
+    enum Atlas {other,vehicles,props,ground00,ground03,cutout} atlas=other;
+    // GL names change on a reload. Identify the decoded 3.1.2 atlases,
+    // then further restrict by vertex layout, draw state and UV region.
+    static Atlas identify(const B* rgba,U width,U height,U pitch){
+        if(width!=height || (width!=512 && width!=1024))return other;
+        U hash=2166136261u;
+        for(U i=0;i<128;i++){
+            U pos=(i*15485863u)%(width*height),pixel;
+            memcpy(&pixel,rgba+(pos/width)*pitch+(pos%width)*4,4);
+            hash=(hash^pixel)*16777619u;
+        }
+        if(width==512){
+            if(hash==0xdda593f3)return cutout; // props_alpha_01
+            return hash==0x159e15ac?props:other; // props_alpha_02 includes water and shadows
+        }
+        switch(hash){
+        case 0xf7934be4:return cutout; // props_alpha, including rails and shrubs
+        case 0xb191579f:return ground00;
+        case 0xe7b3922f:return ground03;
+        case 0x2f8bf5d4:case 0x19dcee3b:case 0xd3eb0d1c:case 0x25b3433c:case 0x7a80cca3:return vehicles;
+        default:return other;
+        }
+    }
     Resource gpu;
     U width=0,height=0,levels=0,view=0;
     U glyphCache=0,glyphScale=0;
@@ -72,6 +95,7 @@ struct Texture {
             (wrapS!=GL_REPEAT?8:0)|(wrapT!=GL_REPEAT?16:0)|(minFilter>=0x2700?32:0);
     }
     void retire(){
+        atlas=other;
         if(gpu){dx.arena->retired.push_back(move(gpu));dx.arena->ids.push_back(view);view=0;}
         glyphCache=glyphScale=0;
     }
@@ -112,6 +136,7 @@ struct Texture {
     }
     void image(U level,U x,U y,U wid,U h,U format,U type,U address,bool sub){
         if(!wid||!h)return;
+        dx.flushCutoutEdges();
         if(type!=GL_UNSIGNED_BYTE || (format!=GL_RGBA && format!=GL_ALPHA && format!=GL_RGB && format!=GL_LUMINANCE && format!=GL_LUMINANCE_ALPHA))
             fail("Unsupported texture %x / %x",format,type);
         // Only a full unlock of the exact alpha buffer recorded by gameswf.
@@ -145,6 +170,11 @@ struct Texture {
                 else if(format==GL_RGB){dst[i]=src[0]|(src[1]<<8)|(src[2]<<16)|0xff000000;src+=3;}
                 else{dst[i]=0x010101*(*src++);dst[i]|=format==GL_LUMINANCE_ALPHA?(U(*src++)<<24):0xff000000;}
             }
+        }
+        if(!level){
+            if(sub)atlas=other;
+            else if(format==GL_RGBA && address)atlas=identify(ptr(address),wid,h,wid*4);
+            else atlas=identify(pixels,wid,h,pitch);
         }
         copyRegion(staging,start,rgba,level,x,y,wid,h,pitch);
     }
@@ -189,6 +219,18 @@ static D3D12_RECT clip(){
 }
 static map<array<U,3>,Q> stats;
 static void record(U id,U a=0,U b=0){++stats[{id,a,b}];}
+static bool waterMesh(const B* stream,U num,U stride){
+    // A horizontal surface within the water tile of props_alpha_02.
+    // Other atlas regions include decals, fences, tree foliage and shadows.
+    for(U i=0;i<num;i++){
+        float st[2];memcpy(st,stream+i*stride+(stride==cityStride?20:28),8);
+        if(st[0]<.38f || st[0]>.618f || st[1]<.017f || st[1]>.246f)return false;
+        if(stride==cityStride){
+            if(int8_t(stream[i*stride+14])<125)return false;
+        }else if(reinterpret_cast<const Vertex*>(stream)[i].norm[2]<.98f)return false;
+    }
+    return num>=3;
+}
 static void saveStats(const fs::path& p){
     FILE* f=_wfopen(p.c_str(),L"wb");if(!f)return;
     fprintf(f,"operation,arg0,arg1,count\n");
@@ -198,6 +240,8 @@ static void saveStats(const fs::path& p){
 }
 static void draw(U mode,U first,U count,U indexType,U indices){
     if(!count || !pos.enabled)return;
+    D3D12_RECT rect=clip();
+    if(rect.right<=rect.left || rect.bottom<=rect.top)return;
     if(count>2000000)fail("Index count %u",count);
     if(!indexType && first>UINT32_MAX-count)fail("Vertex range %u + %u",first,count);
     Pipeline p=pipeState;
@@ -267,8 +311,51 @@ static void draw(U mode,U first,U count,U indexType,U indices){
         reinterpret_cast<Vertex*>(stream)[i-lo]=v;
     }
     auto cmd=dx.list.Get();
+    // The game sorts whole batches. At the pond both the near and far
+    // railings are in one batch, with shrubs between them in another.
+    constexpr U combineMode=0x8570; // GL_COMBINE uses the texture's alpha here.
+    const bool cutout=!dx.hud && mode==GL_TRIANGLES && constants.projection.m[11]==1 &&
+        p.depth==GL_LEQUAL && !p.write && !p.stencil && (p.mask&7)==7 &&
+        p.src==GL_SRC_ALPHA && p.dst==GL_ONE_MINUS_SRC_ALPHA && !cap[GL_ALPHA_TEST] &&
+        textured[0] && uvp && !textured[1] && env[0]==combineMode && tex[bound[0]].atlas==Texture::cutout;
+    if(!cutout)dx.flushCutoutEdges();
+    bool coast=false,terrain=false;
+    auto& fx=dx.fx;
+    if((fx.ao || fx.reflection || fx.gi) && !dx.hud && !dx.useFullScene() && constants.projection.m[11]==1 &&
+       viewport==array<int,4>{0,0,1024,600} && p.type==3){
+        if(!fx.tried && p.depth && p.write && maxZ>minZ){
+            if(!dx.captureEffects(constants.projection.m,minZ,maxZ)){
+                if(!fx.invalid++)report("FX invalid camera or depth range, skipping frame");
+            }else if(fx.reflection){
+                auto sky=tex.find(viewDistance::skyName());
+                if(sky!=tex.end())fx.sky=sky->second.view;
+            }
+        }
+        if(fx.constants && textured[0]){
+            auto& t=tex[bound[0]];
+            if(!fx.prepared && !p.write && !cap[GL_BLEND] && viewDistance::skyTexture(bound[0])){
+                fx.sky=t.view;
+                dx.prepareEffects();
+                coast=true;
+            }else if(fx.reflection && fx.sky && t.view && np && uvp){
+                if(!fx.prepared && p.depth && p.write && p.packedCity && mode==GL_TRIANGLES &&
+                   (t.atlas==Texture::ground00 || t.atlas==Texture::ground03)){
+                    terrain=true;
+                }else if(!fx.prepared && p.depth && p.write && !p.packedCity && num==n &&
+                   t.atlas==Texture::vehicles && !cap[GL_BLEND]){
+                    p.surface=1;++fx.carDraws;
+                }else if(fx.prepared && !p.write && p.src==GL_SRC_ALPHA && p.dst==GL_ONE_MINUS_SRC_ALPHA &&
+                         t.atlas==Texture::props &&
+                         waterMesh(p.packedCity?vp+size_t(lo)*stride:stream,num,stride)){
+                    p.surface=2;++fx.waterDraws;
+                }
+                if(p.surface)dx.bindReflection();
+            }
+        }
+    }
     // Only perspective geometry. Orthographic overlays can precede the HUD hook.
     const U sceneAf=(!dx.hud && constants.projection.m[11]!=0.f)?worldSettings.anisotropyIndex():0;
+    U primaryAf=0;
     for(U i=0;i<2;i++){
         auto& t=tex[bound[i]];
         bool use=textured[i] && t.view;
@@ -280,6 +367,7 @@ static void draw(U mode,U first,U count,U indexType,U indices){
         }
         const U sampler=t.sampler();
         const U af=use && (sampler&3)==3?sceneAf:0; // preserve point min or mag filtering
+        if(!i)primaryAf=af;
         dx.useTexture(i,use?t.view:0,sampler,af);
         if(verbose && use){
             record(I_count,t.minFilter,t.magFilter);record(I_count+1,t.wrapS,t.wrapT);
@@ -305,22 +393,45 @@ static void draw(U mode,U first,U count,U indexType,U indices){
             constants.control[3]=sky;
         }
     }
-    auto* uploaded=(Constants*)dx.upload(sizeof(Constants),256,&ca);
-    memcpy(uploaded,&constants,sizeof(Constants));
+    Constants params=constants;
+    params.fog[1]=fogEnd;
+    if(cutout){
+        // The rails use alpha just below 1. Depth and motion follow their
+        // solid interiors. Keep the guest's alpha test and depth mask intact.
+        params.opts[3]=.9f;
+        params.control[1]=GL_GEQUAL;
+        p.write=1;
+    }
     if(dx.temporal && !dx.hud){
         p.aux=2; // keep the underlying vectors on translucent and 2D draws
         if(constants.projection.m[11]!=0 && dx.history.capture(constants.projection.m)){
             auto& h=dx.history;
             const float width=float(renderSize.width),height=float(renderSize.height);
-            uploaded->jitterBias={2*h.jitter[0]/width,-2*h.jitter[1]/height,dx.mipBias,0};
+            params.jitterBias={2*h.jitter[0]/width,-2*h.jitter[1]/height,dx.mipBias,0};
             if((p.depth && p.write) || viewDistance::skyTexture(bound[0])){
                 p.aux=1;
-                uploaded->pixels={width*.5f,-height*.5f,0,0};
-                h.motion({pos.vbo,pos.address,lo,num,bound[0],count},constants.model.m,uploaded->previousClip);
+                params.pixels={width*.5f,-height*.5f,0,0};
+                h.motion({pos.vbo,pos.address,lo,num,bound[0],count},constants.model.m,params.previousClip);
             }
         }
     }
-    if(fogEnd!=constants.fog[1])uploaded->fog[1]=fogEnd;
+    p.diffuse=dx.writingDiffuse();
+    if(p.diffuse){
+        // Match the actual depth winner, including excluded materials. A
+        // zero weight prevents the surface behind it from leaking light.
+        float kind=0;
+        if(p.depth && p.write && p.type==3 && constants.projection.m[11]==1 && !cap[GL_BLEND] &&
+           textured[0] && uvp && np && (p.mask&7)==7){
+            auto& t=tex[bound[0]];
+            if(t.view && !t.glyphCache && !viewDistance::skyTexture(bound[0])){
+                kind=1;
+                if(t.atlas==Texture::vehicles)kind=(!p.packedCity && num==n)?2.f:3.f;
+                else if(t.atlas==Texture::ground00)kind=4;
+                else if(t.atlas==Texture::ground03)kind=5;
+            }
+        }
+        params.pixels[2]=kind;
+    }
     if(verbose){
         record(I_count+4,mode,dx.hud);
         record(I_count+5,viewport[2],viewport[3]);
@@ -334,15 +445,36 @@ static void draw(U mode,U first,U count,U indexType,U indices){
     auto size=dx.hud?outputSize:renderSize;
     float sx=float(size.width)/1024,sy=float(size.height)/600;
     D3D12_VIEWPORT screen{x*sx,(600-y-height)*sy,width*sx,height*sy,minZ,maxZ};
-    D3D12_RECT rect=clip();
-    if(rect.right<=rect.left || rect.bottom<=rect.top)return;
+    if(terrain)params.pixels[3]=tex[bound[0]].atlas==Texture::ground03?1.f:0.f;
+    memcpy(dx.upload(sizeof(params),256,&ca),&params,sizeof(params));
     cmd->RSSetViewports(1,&screen);cmd->RSSetScissorRects(1,&rect);
     cmd->SetPipelineState(dx.pipeline(p));cmd->OMSetStencilRef(ref);
     cmd->SetGraphicsRootConstantBufferView(0,ca);
     D3D12_VERTEX_BUFFER_VIEW vb{va,U(vertexBytes),stride};
     D3D12_INDEX_BUFFER_VIEW ib{ia,n*(shortIndices?2u:4u),shortIndices?DXGI_FORMAT_R16_UINT:DXGI_FORMAT_R32_UINT};
+    if(terrain){
+        const auto& t=tex[bound[0]];
+        Pipeline overlay=p;
+        overlay.surface=3;overlay.aux=0;overlay.mask=7;overlay.diffuse=false;
+        overlay.depth=GL_EQUAL;overlay.write=0;overlay.stencil=0;
+        overlay.src=GL_SRC_ALPHA;overlay.dst=GL_ONE_MINUS_SRC_ALPHA;
+        fx.terrain.push_back({overlay,vb,ib,screen,rect,ca,n,t.view,t.sampler(),-int(lo)});
+    }
+    if(cutout){
+        // Blend filtered edges once, in guest order, after all solid texels
+        // in this run have established the nearest visible layer.
+        const auto& t=tex[bound[0]];
+        Pipeline edge=p;
+        edge.write=0;
+        if(edge.aux)edge.aux=2;
+        params.control[1]=GL_LESS;
+        Q edgeConstants;
+        memcpy(dx.upload(sizeof(params),256,&edgeConstants),&params,sizeof(params));
+        dx.cutoutEdges.push_back({edge,vb,ib,screen,rect,edgeConstants,n,t.view,t.sampler(),-int(lo),primaryAf});
+    }
     cmd->IASetPrimitiveTopology(topology);cmd->IASetVertexBuffers(0,1,&vb);cmd->IASetIndexBuffer(&ib);
     cmd->DrawIndexedInstanced(n,1,0,-int(lo),0);
+    if(coast){dx.stamp(9);if(fx.reflection)dx.drawCoast();dx.stamp(10);}
     ++draws;
     if(p.type==3)triangles+=mode==GL_TRIANGLE_STRIP?n-2:n/3;
 }
@@ -465,6 +597,7 @@ static U graphics(CPU& c,Import id){
     case I_glClearDepthf:clearDepth=c.f(0);break;
     case I_glClearStencil:clearStencil=a;break;
     case I_glClear:{
+        dx.flushCutoutEdges();
         auto box=clip();if(box.right<=box.left || box.bottom<=box.top)break;
         if(a&GL_COLOR_BUFFER_BIT)dx.list->ClearRenderTargetView(dx.target(),clearColor.data(),1,&box);
         U flags=((a&GL_DEPTH_BUFFER_BIT)?1:0)|((a&GL_STENCIL_BUFFER_BIT)?2:0);

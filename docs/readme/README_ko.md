@@ -6,7 +6,7 @@
 
 **Windows에서 마우스와 키보드로 추억의 명작을 즐겨 보세요.**
 
-[![PC 버전](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 버전](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![플랫폼 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![라이선스 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ 주요 기능
 
 - **최대 4K 해상도와 60 FPS**를 지원하며, 가시거리와 차량 및 보행자 밀도를 조절할 수 있습니다.
-- 호환되는 하드웨어에서는 초해상도와 프레임 생성에 사용할 기술로 **FSR 3 또는 XeSS**를 각각 선택할 수 있습니다.
+- **v2.0.0**부터 **설정 → 고급**에서 전역 조명, 앰비언트 오클루전, 반사 효과 향상을 각각 켤 수 있습니다.
+- 호환되는 하드웨어에서는 초해상도에 **XeSS**를 사용할 수 있습니다.
 - 무설치 버전에는 필요한 그래픽 런타임이 포함되어 있어 개발 도구를 따로 설치하지 않아도 됩니다.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 설치
 
-1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases)에서 Windows x64용 ZIP 파일을 다운로드한 후 쓰기 권한이 있는 폴더에 압축을 푸세요. DLL 파일은 `GangstarWCH.exe`와 같은 폴더에 두세요.
+1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases)에서 Windows x64용 ZIP 파일을 다운로드한 후 쓰기 권한이 있는 폴더에 압축을 푸세요. `libxess.dll`은 `GangstarWCH.exe`와 같은 폴더에 두세요.
 2. `GameFiles` 폴더에 원본 APK 파일을 하나만 넣으세요. 파일 이름은 무엇이든 상관없습니다.
 3. `GameFiles\Data` 폴더나 그 안의 하위 폴더에 데이터 팩의 압축을 푸세요. 게임이 파일을 자동으로 찾으므로 `GameFiles\Data\gameloft\games\gangstar` 같은 기존 폴더 구조를 그대로 사용해도 됩니다.
 4. `GangstarWCH.exe`를 실행하세요. 게임을 시작할 때마다 APK와 압축을 푼 파일이 필요하므로 그대로 두세요.
@@ -95,9 +96,15 @@
 | --- | --- |
 | 화면 | 720p, 1080p, **1440p**, 2160p · 30 또는 **60 FPS** · **창 모드** · **수직 동기화 끄기** |
 | 그래픽 | **SMAA 높음** · **이방성 필터링 16배** · **가시거리 6배** · **차량 및 보행자 밀도 2배** |
-| 고급 | 초해상도 및 프레임 생성 **끄기** · **품질** 프리셋 · 프레임 생성 배율 **2배** |
+| 고급 | XeSS **끄기** / 품질 (1.5×) / 균형 (1.7×) / 성능 (2×) · 세 가지 효과 모두 **끄기** |
 
-프레임 제한은 실제로 렌더링한 프레임에만 적용됩니다. 프레임 생성을 켜도 게임 진행 속도는 달라지지 않습니다. 초해상도를 켜면 안티앨리어싱 설정을 변경할 수 없으며, HUD는 출력 해상도로 표시됩니다.
+초해상도를 켜면 안티앨리어싱 설정을 변경할 수 없으며, HUD는 출력 해상도로 표시됩니다.
+
+다음 세 가지 효과는 원본 해상도와 XeSS 모드에서 모두 사용할 수 있습니다.
+
+- **전역 조명(SSGI)**은 가까운 물체의 표면에서 반사된 빛이 주변을 비추는 모습을 재현합니다. 밝은 벽의 색이 옆 보도에 은은하게 번지다가 벽이 화면 밖으로 사라지면 점차 옅어집니다.
+- **앰비언트 오클루전(GTAO)**은 캐릭터의 발밑과 타이어가 지면에 닿는 부분, 벽 모서리에 부드러운 그림자를 더합니다.
+- **반사 효과 향상**을 켜면 차체와 유리창에 비치는 풍경이 시점에 따라 달라집니다. 가까운 수면에는 화면에 보이는 풍경이 비치고 잔물결을 따라 일렁입니다.
 
 <details>
 <summary>이번 실행에만 적용되는 옵션</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>그래픽 SDK 및 빌드 옵션</summary>
+<summary>XeSS SDK 및 빌드 옵션</summary>
 
-기본 설정에서는 게임을 원본 해상도로 렌더링합니다. 초해상도와 프레임 생성을 사용하려면 두 공식 SDK와 각각의 라이선스 고지문을 아래 폴더에 넣고 `.\Build.ps1 -SdkRoot .\sdk`를 실행하세요.
+기본 설정에서는 게임을 원본 해상도로 렌더링합니다. 초해상도를 사용하려면 Intel XeSS 공식 SDK와 라이선스 고지문을 아래 폴더에 넣고 `.\Build.ps1 -SdkRoot .\sdk`를 실행하세요.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python`으로 인터프리터를 지정합니다.
 - 마지막 전체 빌드 이후 C++ 호스트만 변경했다면 `-HostOnly`를 사용하세요. 코드 변환기를 수정했다면 전체 빌드를 다시 실행하세요.
 - `-RebuildLanguages`는 `localization/`의 비공개 번역 시트(`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`)와 SDK 루트의 `Fonts/`에 있는 `SourceHanSans.ttc` 및 `Rubik-VariableFont_wght.ttf` 파일을 읽습니다. 중국어 간체 및 번체 언어 팩만 다시 빌드하려면 `-RebuildChinese`를 사용하세요.
-- `-Release`에는 SDK 2개와 로컬 언어 팩 5개가 모두 필요합니다. 스크립트가 언어 팩을 검증한 후 `Release`에 12개 언어가 포함된 ZIP 파일을 생성합니다.
+- `-Release`에는 XeSS SDK와 로컬 언어 팩 5개가 모두 필요합니다. 스크립트가 언어 팩을 검증한 후 `Release`에 12개 언어가 포함된 ZIP 파일을 생성합니다.
 - 코드 변환기를 테스트하려면 가상 환경에 `unicorn==2.1.4`를 설치하고 `.\.venv\Scripts\python.exe tools\check_lift.py`를 실행하세요. 테스트는 ARM 및 Thumb 코드와 변환된 x64 코드의 실행 결과를 비교합니다.
 
 기존 작업 환경에서는 APK와 `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` 데이터 폴더가 있는 `../GangstarWCH-Android`를 그대로 사용할 수 있습니다.

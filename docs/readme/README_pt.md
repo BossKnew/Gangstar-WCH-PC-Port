@@ -6,7 +6,7 @@
 
 **Jogue este clássico no Windows com mouse e teclado.**
 
-[![Versão para PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versão para PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plataforma – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licença – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ Destaques
 
 - Jogue em resoluções de **até 4K a 60 FPS**. Ajuste a distância de renderização, a densidade do trânsito e a quantidade de pedestres.
-- Se o seu hardware for compatível, você pode escolher **FSR 3 ou XeSS** de forma independente para o upscaling e a geração de quadros.
+- **Novidades da v2.0.0** — Em **Opções → Avançado**, você pode ativar a iluminação global, a oclusão ambiental e os reflexos aprimorados separadamente.
+- Em hardware compatível, escolha **XeSS** para o upscaling.
 - A versão portátil já inclui as bibliotecas gráficas necessárias. Você pode jogar sem instalar ferramentas de desenvolvimento.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 Instalação
 
-1. Baixe o ZIP para Windows x64 na seção [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) e extraia o conteúdo em uma pasta com permissão de gravação. Mantenha as DLLs na mesma pasta que `GangstarWCH.exe`.
+1. Baixe o ZIP para Windows x64 na seção [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) e extraia o conteúdo em uma pasta com permissão de gravação. Mantenha `libxess.dll` na mesma pasta que `GangstarWCH.exe`.
 2. Coloque apenas um APK original, sem modificações, em `GameFiles`. O nome do arquivo é livre.
 3. Extraia o pacote de dados em `GameFiles\Data` ou em qualquer subpasta. O jogo localiza os arquivos automaticamente, por isso você pode manter a estrutura original das pastas, como em `GameFiles\Data\gameloft\games\gangstar`.
 4. Execute `GangstarWCH.exe`. Deixe o APK e os arquivos extraídos nas respectivas pastas. O jogo precisa deles sempre que você o inicia.
@@ -93,11 +94,17 @@ Feche a janela para sair do jogo.
 
 | Menu | Configurações (valores padrão em negrito) |
 | --- | --- |
-| Display (Tela) | 720p, 1080p, **1440p**, 2160p · 30 ou **60 FPS** · **Modo de janela** · **VSync desligado** |
-| Graphics (Gráficos) | **SMAA alto** · **Filtragem anisotrópica 16×** · **Distância de renderização 6×** · **Densidade de veículos e pedestres 2×** |
-| Advanced (Avançado) | Upscaling e geração de quadros **desativados** · Perfil **Qualidade** · Multiplicador **2×** |
+| Tela | 720p, 1080p, **1440p**, 2160p · 30 ou **60 FPS** · **Modo de janela** · **VSync desligado** |
+| Gráficos | **SMAA alto** · **Filtragem anisotrópica 16×** · **Distância de renderização 6×** · **Densidade de veículos e pedestres 2×** |
+| Avançado | XeSS **Desativado** / Qualidade (1,5×) / Equilibrado (1,7×) / Desempenho (2×) · Os três efeitos **desativados** |
 
-O limite de FPS se aplica apenas aos quadros renderizados. A geração de quadros não acelera o jogo. Com o upscaling ativado, o ajuste de suavização de serrilhado fica bloqueado e a interface continua na resolução de saída.
+Com o upscaling ativado, o ajuste de suavização de serrilhado fica bloqueado e a interface continua na resolução de saída.
+
+Os três efeitos funcionam tanto na resolução nativa quanto com XeSS.
+
+- **Iluminação global (SSGI)** — Simula a luz que se reflete entre superfícies próximas. Uma parede iluminada pode dar um leve tom à calçada ao lado. Esse tom se dissipa quando a parede sai de cena.
+- **Oclusão ambiental (GTAO)** — Adiciona sombras suaves aos pés dos personagens, sob os pneus e nos cantos das paredes.
+- **Reflexos aprimorados** — Os reflexos do ambiente na pintura e nos vidros dos carros mudam com o ângulo da câmera. Na água próxima, as ondulações distorcem os reflexos dos objetos visíveis na tela.
 
 <details>
 <summary>Opções de inicialização válidas apenas para a sessão atual</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>SDKs gráficos e opções de compilação</summary>
+<summary>SDK do XeSS e opções de compilação</summary>
 
-Por padrão, o jogo usa a resolução nativa. Para ativar o upscaling e a geração de quadros, coloque os SDKs oficiais e os respectivos avisos de licença nas pastas abaixo e execute `.\Build.ps1 -SdkRoot .\sdk`.
+Por padrão, o jogo usa a resolução nativa. Para ativar o upscaling, coloque o SDK oficial do Intel XeSS e seus avisos de licença na pasta abaixo e execute `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` seleciona o interpretador.
 - Use `-HostOnly` se você alterou apenas o aplicativo host em C++ desde a última compilação completa. Recompile tudo após alterar o tradutor de código.
 - `-RebuildLanguages` lê as planilhas de tradução privadas em `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) e os arquivos `SourceHanSans.ttc` e `Rubik-VariableFont_wght.ttf` em `Fonts/` na raiz dos SDKs. Use `-RebuildChinese` para gerar novamente apenas os pacotes de chinês simplificado e tradicional.
-- `-Release` exige os dois SDKs e os cinco pacotes de idiomas locais. O script valida os pacotes e cria o ZIP com os 12 idiomas em `Release`.
+- `-Release` exige o SDK do XeSS e os cinco pacotes de idiomas locais. O script valida os pacotes e cria o ZIP com os 12 idiomas em `Release`.
 - Para testar o tradutor, instale `unicorn==2.1.4` no ambiente virtual e execute `.\.venv\Scripts\python.exe tools\check_lift.py`. O teste compara os resultados da execução do código ARM e Thumb original com os da versão traduzida para x64.
 
 Se você já usa `../GangstarWCH-Android` com o APK e a pasta de dados `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`, pode manter essa estrutura.

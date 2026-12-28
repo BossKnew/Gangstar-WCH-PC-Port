@@ -6,12 +6,13 @@ static constexpr U farOffset=0x174, frustumOffset=0x178;
 static constexpr U setFar=0x245581, setTransformState=0x245769, recalculateViewArea=0x245d89;
 static constexpr float worldFar=15000.f;
 static U camera=0, applied=0;
-static bool skyTexture(U texture){
+static U skyName(){
     // GS3DStuff::skyBoxTexture and CCommonGLTexture::getOpenGLTextureName.
     // The GL name can change on reload, so read it from the live texture.
     U sky=w(0x4a3b8c);
-    return texture && sky>=0x1000010 && sky<=heapEnd-0x50 && texture==w(sky+0x4c);
+    return sky>=0x1000010 && sky<=heapEnd-0x50?w(sky+0x4c):0;
 }
+static bool skyTexture(U texture){return texture && texture==skyName();}
 static float fogEnd(float original){
     // Only the world pass uses this range. Leave the ES state and HUD alone.
     if(!camera || original!=28000.f)return original;

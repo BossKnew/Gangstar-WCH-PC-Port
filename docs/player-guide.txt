@@ -2,13 +2,13 @@ Gangstar West Coast Hustle for PC {PC_VERSION}   |   Windows x64
 
 This unofficial port requires your own authorized Android 3.1.2 copy.
 It includes the Windows host, translated x64 code, the original app icon,
-five additional language packs and graphics runtimes. It contains no APK or
+five additional language packs and the XeSS runtime. It contains no APK or
 Android data pack. No installer, Python, compiler or SDK setup is needed.
 
 Getting started
 
 1. Extract the entire ZIP into a writable folder on Windows 10/11 x64.
-   Keep the DLLs beside GangstarWCH.exe. Use a Direct3D 12 capable GPU.
+   Keep libxess.dll beside GangstarWCH.exe. Use a Direct3D 12 capable GPU.
 2. Put one unmodified 3.1.2 APK in GameFiles. The filename does not matter.
 3. Copy the extracted 3.1.2 data pack into GameFiles\Data or any subfolder.
    Keep the files together. The game finds the folder automatically, even
@@ -67,9 +67,14 @@ button to unlock.
 
 Options > Display controls resolution, VSync, fullscreen and the 30/60 FPS cap.
 Graphics controls SMAA, anisotropic filtering, draw distance and NPC density.
-Advanced offers supported upscalers and frame generation. Availability varies
-with the GPU, driver and system. Both features start off. The FPS cap applies
-to rendered frames. Generated frames do not advance the simulation.
+All four Advanced settings start off and are saved separately.
+On supported hardware, XeSS cycles through OFF, Quality (1.5x), Balanced
+(1.7x) and Performance (2x). The HUD stays at the output resolution.
+Enhanced Reflections adds environment reflections to vehicles and screen-space
+reflections to nearby water. Ambient Occlusion (GTAO) adds contact shading
+around characters, wheels and corners. Global Illumination (SSGI) lets light
+bounce between nearby surfaces. It uses what the camera sees, so the effect
+fades when the source leaves the screen.
 
 Files and troubleshooting
 
@@ -89,10 +94,9 @@ Game, icon, original fonts, names and related content belong to their rights
 holders. This project is independent of Gameloft. No rights to the original
 game are granted. Do not share game files or the generated cache.
 
-Graphics integration uses AMD FidelityFX Super Resolution and Intel XeSS.
-The runtime libraries are supplied for use with this application under their
-respective terms in licenses. Do not redistribute the vendor libraries as
-standalone products. Review the vendor terms before using them.
+The Intel XeSS runtime is supplied for use with this application under the
+terms in licenses. Do not redistribute it as a standalone product. Review
+the vendor terms before use.
 
 Audio decoding and decompression use stb. Anti-aliasing uses SMAA by Jorge
 Jimenez, Jose I. Echevarria, Belen Masia, Fernando Navarro and Diego Gutierrez.

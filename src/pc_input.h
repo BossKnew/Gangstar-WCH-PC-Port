@@ -295,9 +295,16 @@ static void look(){
         return;
     }
     U m=game.manager,c=w(m+0x14);
-    if((!dx && !dy && !walking) || !valid(c,0x40))return;
+    if(!dx && !dy && !walking && !(game.car && mouseLook::vehicle.savedCamera))return;
+    if(!valid(c,game.car?0x48:0x40))return;
     float scale=down[VK_RBUTTON]?.00135f:.002f;
-    mouseLook::queue(c,clamp(float(dx)*scale,-1.5f,1.5f),clamp(float(dy)*scale,-.6f,.6f));
+    float yaw=clamp(float(dx)*scale,-1.5f,1.5f),pitch=clamp(float(dy)*scale,-.6f,.6f);
+    if(game.mode==Mode::car){
+        if(c!=w(m+0x20) || w(c+0x1c)!=game.car)return;
+        bool mouseBusy=down[VK_LBUTTON] || down[VK_RBUTTON] || pressed[VK_LBUTTON] ||
+                       pressed[VK_RBUTTON] || abs(wheel)>=WHEEL_DELTA;
+        mouseLook::vehicle.queue(c,game.car,yaw,pitch,mouseBusy);
+    }else mouseLook::queue(c,yaw,pitch);
 }
 
 static Mode aimMode=Mode::ui;
@@ -447,6 +454,10 @@ static void processInput(float dt){
 }
 static void update(float dt){
     processInput(dt);
+    if(mouseLook::vehicle.savedCamera){
+        U m=w(guest::cameraManager);
+        mouseLook::vehicle.restore(valid(m,0x24)?m:0);
+    }
     // RMB release clears the target immediately. Keep acquireTarget disabled
     // for the rest of this burst, including a punch queued before release.
     bool midAttack=game.mode==Mode::foot && (firing || queuedPunch);

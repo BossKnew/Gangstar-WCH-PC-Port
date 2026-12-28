@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plataforma – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licencia – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ Características principales
 
 - Juega a resoluciones de hasta **4K a 60 FPS** y ajusta la distancia de dibujado, la densidad del tráfico y la cantidad de peatones.
-- En equipos compatibles, elige **FSR 3 o XeSS** por separado para el reescalado y la generación de fotogramas.
+- **Novedades de la v2.0.0** — En **Opciones → Avanzado** puedes activar por separado la iluminación global, la oclusión ambiental y los reflejos mejorados.
+- En equipos compatibles, elige **XeSS** para el reescalado.
 - La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 Instalación
 
-1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta en la que tengas permiso de escritura. Deja los archivos DLL en la misma carpeta que `GangstarWCH.exe`.
+1. Descarga el ZIP para Windows x64 desde [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) y descomprímelo en una carpeta en la que tengas permiso de escritura. Deja `libxess.dll` en la misma carpeta que `GangstarWCH.exe`.
 2. Coloca un solo APK sin modificar en `GameFiles`. El nombre del archivo no importa.
 3. Descomprime el paquete de datos de la versión 3.1.2 en `GameFiles\Data` o en cualquier subcarpeta. El juego encuentra los archivos automáticamente, así que puedes conservar la estructura original, por ejemplo, `GameFiles\Data\gameloft\games\gangstar`.
 4. Ejecuta `GangstarWCH.exe`. Deja el APK y los archivos descomprimidos en su lugar. El juego los necesita cada vez que lo inicias.
@@ -93,11 +94,17 @@ Para salir, cierra la ventana.
 
 | Menú | Opciones (valores predeterminados en negrita) |
 | --- | --- |
-| Display | 720p, 1080p, **1440p**, 2160p · 30 o **60 FPS** · **Modo ventana** · **VSync desactivado** |
-| Graphics | **SMAA alto** · **Filtrado anisotrópico 16×** · **Distancia de dibujado 6×** · **Densidad de vehículos y peatones 2×** |
-| Advanced | Reescalado y generación de fotogramas **desactivados** · Modo **Calidad** · Multiplicador **2×** |
+| Pantalla | 720p, 1080p, **1440p**, 2160p · 30 o **60 FPS** · **Modo ventana** · **VSync desactivado** |
+| Gráficos | **SMAA alto** · **Filtrado anisotrópico 16×** · **Distancia de dibujado 6×** · **Densidad de vehículos y peatones 2×** |
+| Avanzado | XeSS **Desactivado** / Calidad (1,5×) / Equilibrado (1,7×) / Rendimiento (2×) · Los tres efectos **desactivados** |
 
-El límite de FPS solo se aplica a los fotogramas renderizados. Los fotogramas generados no aceleran el juego. Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
+Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
+
+Los tres efectos funcionan tanto a resolución nativa como con XeSS.
+
+- **Iluminación global (SSGI)** — Simula cómo rebota la luz entre superficies cercanas. Una pared iluminada puede teñir ligeramente la acera. El tono se desvanece cuando la pared sale de la pantalla.
+- **Oclusión ambiental (GTAO)** — Añade sombras suaves a los pies de los personajes, bajo los neumáticos y en las esquinas.
+- **Reflejos mejorados** — Los reflejos del entorno en la carrocería y los cristales cambian según el ángulo de la cámara. El agua cercana refleja los objetos visibles en pantalla y las ondas distorsionan su reflejo.
 
 <details>
 <summary>Opciones de inicio para una sola sesión</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>SDK de gráficos y opciones de compilación</summary>
+<summary>SDK de XeSS y opciones de compilación</summary>
 
-De forma predeterminada, el juego se renderiza a resolución nativa. Para habilitar el reescalado y la generación de fotogramas, coloca los dos SDK oficiales con sus avisos de licencia en estas carpetas y ejecuta `.\Build.ps1 -SdkRoot .\sdk`.
+De forma predeterminada, el juego se renderiza a resolución nativa. Para habilitar el reescalado, coloca el SDK oficial de Intel XeSS con sus avisos de licencia en la siguiente carpeta y ejecuta `.\Build.ps1 -SdkRoot .\sdk`.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` permite elegir el intérprete.
 - Usa `-HostOnly` si solo cambiaste el componente de Windows en C++ desde la última compilación completa. Si modificaste el traductor, recompila todo el proyecto.
 - `-RebuildLanguages` usa las hojas de cálculo privadas con las traducciones de `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) y las fuentes `SourceHanSans.ttc` y `Rubik-VariableFont_wght.ttf` de la carpeta `Fonts/` en la raíz de los SDK. Usa `-RebuildChinese` para regenerar solo las dos variantes de chino.
-- `-Release` requiere los dos SDK y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
+- `-Release` requiere el SDK de XeSS y los cinco paquetes de idioma locales. Valida los paquetes y genera el ZIP con 12 idiomas en `Release`.
 - Para probar el traductor, instala `unicorn==2.1.4` en el entorno virtual y ejecuta `.\.venv\Scripts\python.exe tools\check_lift.py`. La prueba compara los resultados de ejecutar el código ARM y Thumb original con los de ejecutar su versión traducida a x64.
 
 También puedes usar `../GangstarWCH-Android` si ahí tienes el APK y la carpeta de datos `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB`.

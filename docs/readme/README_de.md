@@ -6,7 +6,7 @@
 
 **Spiele den Klassiker unter Windows mit Maus und Tastatur.**
 
-[![PC-Version](https://img.shields.io/badge/release-v1.3.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC-Version](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
 [![Plattform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Lizenz – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,8 @@
 ## ✨ Highlights
 
 - Spiele in **bis zu 4K bei 60 FPS**. Du kannst die Sichtweite, die Verkehrsdichte und die Anzahl der Fußgänger anpassen.
-- Mit kompatibler Hardware kannst du für Upscaling und Frame-Generierung unabhängig voneinander **FSR 3 oder XeSS** auswählen.
+- **Neu in v2.0.0** — Unter **Optionen → Erweitert** kannst du globale Beleuchtung, Umgebungsverdeckung und bessere Reflexionen einzeln einschalten.
+- Mit kompatibler Hardware kannst du für Upscaling **XeSS** auswählen.
 - Die portable Version enthält alle nötigen Grafikbibliotheken. Zum Spielen brauchst du keine Entwicklungswerkzeuge.
 
 <a name="requirements"></a>
@@ -34,7 +35,7 @@
 
 ## 📦 Installation
 
-1. Lade unter [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) die ZIP-Datei für Windows x64 herunter und entpacke sie in einen Ordner, in dem du Schreibrechte hast. Lass die DLL-Dateien im selben Ordner wie `GangstarWCH.exe`.
+1. Lade unter [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) die ZIP-Datei für Windows x64 herunter und entpacke sie in einen Ordner, in dem du Schreibrechte hast. Lass `libxess.dll` im selben Ordner wie `GangstarWCH.exe`.
 2. Lege genau eine unveränderte APK in `GameFiles` ab. Der Dateiname ist beliebig.
 3. Entpacke das Datenpaket in den Ordner `GameFiles\Data` oder in einen seiner Unterordner. Das Spiel findet die Dateien automatisch. Deshalb kannst du die ursprüngliche Ordnerstruktur wie etwa `GameFiles\Data\gameloft\games\gangstar` beibehalten.
 4. Starte `GangstarWCH.exe`. Lass die APK und die entpackten Dateien an ihrem Platz. Das Spiel braucht sie bei jedem Start.
@@ -93,11 +94,17 @@ Schließe das Fenster, um das Spiel zu beenden.
 
 | Menü | Einstellungen (Standardwerte fett) |
 | --- | --- |
-| Display (Anzeige) | 720p, 1080p, **1440p**, 2160p · 30 oder **60 FPS** · **Fenstermodus** · **VSync aus** |
-| Graphics (Grafik) | **SMAA hoch** · **16× anisotrope Filterung** · **6-fache Sichtweite** · **doppelte Verkehrs- und Fußgängerdichte** |
-| Advanced (Erweitert) | Upscaling und Frame-Generierung **aus** · Voreinstellung **Qualität** · Multiplikator **2×** |
+| Anzeige | 720p, 1080p, **1440p**, 2160p · 30 oder **60 FPS** · **Fenstermodus** · **VSync aus** |
+| Grafik | **SMAA hoch** · **16× anisotrope Filterung** · **6-fache Sichtweite** · **doppelte Verkehrs- und Fußgängerdichte** |
+| Erweitert | XeSS **Aus** / Qualität (1,5×) / Ausgewogen (1,7×) / Leistung (2×) · Alle drei Effekte **aus** |
 
-Das FPS-Limit gilt nur für gerenderte Bilder. Die zusätzlich erzeugten Zwischenbilder beschleunigen den Spielablauf nicht. Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD wird weiterhin in der Ausgabeauflösung angezeigt.
+Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD wird weiterhin in der Ausgabeauflösung angezeigt.
+
+Alle drei Effekte funktionieren sowohl bei nativer Auflösung als auch mit XeSS.
+
+- **Globale Beleuchtung (SSGI)** simuliert, wie Licht von einer Oberfläche auf eine andere fällt. So kann eine helle Wand den Gehweg daneben leicht einfärben. Schwenkt die Wand aus dem Bild, verblasst der Farbton.
+- **Umgebungsverdeckung (GTAO)** erzeugt weiche Schatten an den Füßen der Figuren, unter Reifen und in Ecken.
+- **Bessere Reflexionen** — Im Autolack und in den Scheiben spiegelt sich die Umgebung je nach Blickwinkel. Auf nahen Wasserflächen spiegeln sich Objekte, die gerade im Bild sind. Kleine Wellen verzerren das Spiegelbild.
 
 <details>
 <summary>Startoptionen für eine Sitzung</summary>
@@ -118,20 +125,19 @@ python -m venv .venv
 ```
 
 <details>
-<summary>Grafik-SDKs und Buildoptionen</summary>
+<summary>XeSS-SDK und Buildoptionen</summary>
 
-Standardmäßig rendert das Spiel in nativer Auflösung. Um Upscaling und Frame-Generierung zu aktivieren, lege die offiziellen SDKs samt Lizenzhinweisen in den folgenden Ordnern ab und führe `.\Build.ps1 -SdkRoot .\sdk` aus.
+Standardmäßig rendert das Spiel in nativer Auflösung. Um Upscaling zu aktivieren, lege das offizielle Intel XeSS-SDK samt Lizenzhinweisen im folgenden Ordner ab und führe `.\Build.ps1 -SdkRoot .\sdk` aus.
 
 ```text
 sdk/
-  FidelityFX-SDK-2.4.0/
   XeSS-SDK-3.0.2/
 ```
 
 - `-Python` legt den Interpreter fest.
 - Verwende `-HostOnly`, wenn sich seit dem letzten vollständigen Build nur der C++-Host geändert hat. Änderungen am Codeübersetzer erfordern einen vollständigen Build.
 - `-RebuildLanguages` liest die nicht öffentlichen Übersetzungstabellen in `localization/` (`strings`, `strings-TW`, `strings-KO`, `strings-RU`, `strings-TR`) sowie `SourceHanSans.ttc` und `Rubik-VariableFont_wght.ttf` aus `Fonts/` im SDK-Stammverzeichnis. `-RebuildChinese` erstellt nur die beiden chinesischen Sprachpakete neu.
-- `-Release` benötigt beide SDKs und alle fünf lokalen Sprachpakete. Das Skript prüft die Pakete und erstellt die ZIP-Datei mit 12 Sprachen in `Release`.
+- `-Release` benötigt das XeSS-SDK und alle fünf lokalen Sprachpakete. Das Skript prüft die Pakete und erstellt die ZIP-Datei mit 12 Sprachen in `Release`.
 - Um den Codeübersetzer zu testen, installiere `unicorn==2.1.4` in der virtuellen Umgebung und führe `.\.venv\Scripts\python.exe tools\check_lift.py` aus. Der Test vergleicht die Ergebnisse des ursprünglichen ARM- und Thumb-Codes mit denen des übersetzten x64-Codes.
 
 In bestehenden Arbeitsumgebungen kannst du auch `../GangstarWCH-Android` mit der APK und dem Datenordner `Gangstar-West-Coast-Hustle-HD-3.1.2-OBB` verwenden.

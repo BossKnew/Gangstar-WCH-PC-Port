@@ -8,21 +8,6 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 from game_inputs import PACKS, PC_VERSION, ROOT, active_packs, apk_path
 
-AMD = 'FidelityFX-SDK-2.4.0'
-INTEL = 'XeSS-SDK-3.0.2'
-RUNTIMES = {
-    AMD + '/Kits/FidelityFX/signedbin': ('amd_fidelityfx_loader_dx12', 'amd_fidelityfx_upscaler_dx12',
-                                        'amd_fidelityfx_framegeneration_dx12'),
-    INTEL + '/bin': ('libxess', 'libxess_fg', 'libxell'),
-}
-NOTICES = {
-    'FidelityFX.md': AMD + '/docs/license.md',
-    'FidelityFX-kit.md': AMD + '/Kits/FidelityFX/docs/license.md',
-    'FidelityFX-third-party.md': AMD + '/3rdpartynotice.md',
-    'XeSS.txt': INTEL + '/LICENSE.txt',
-    'XeSS-third-party.txt': INTEL + '/third-party-programs.txt',
-}
-
 
 def files(sdk, packs):
     yield 'GangstarWCH.exe', ROOT / 'build/GangstarWCH.exe'
@@ -33,18 +18,17 @@ def files(sdk, packs):
     if any(p.extension == 'russian' for p in packs):
         yield 'licenses/Rubik-OFL.txt', ROOT / 'third_party/Rubik-OFL.txt'
     if sdk:
-        for folder, names in RUNTIMES.items():
-            for name in names:
-                yield name + '.dll', Path(sdk) / folder / (name + '.dll')
-        for name, path in NOTICES.items():
-            yield 'licenses/' + name, Path(sdk) / path
+        xess = Path(sdk) / 'XeSS-SDK-3.0.2'
+        yield 'libxess.dll', xess / 'bin/libxess.dll'
+        yield 'licenses/XeSS.txt', xess / 'LICENSE.txt'
+        yield 'licenses/XeSS-third-party.txt', xess / 'third-party-programs.txt'
 
 
 def deploy(release):
     sdk = os.environ.get('WCH_SDK_ROOT')
     packs = active_packs()
     if release and (not sdk or packs != PACKS):
-        raise SystemExit('A full release requires FidelityFX, XeSS and all local language packs.')
+        raise SystemExit('A full release requires XeSS and all local language packs.')
     manifest = dict(files(sdk, packs))
     for name, path in manifest.items():
         if not path.is_file() or not path.stat().st_size:

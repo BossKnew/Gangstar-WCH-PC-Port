@@ -1,5 +1,5 @@
 #pragma once
-#include "upscale.h"
+#include <DirectXMath.h>
 
 // Irrlicht stores the left-handed view at CCameraSceneNode::getViewMatrix.
 // A column-major GL upload has the same byte layout as a DirectXMath row
@@ -9,7 +9,7 @@ struct TemporalHistory {
     using Mesh=array<U,6>;
     struct Instance {Matrix world,modelView;bool used=false;};
     map<Mesh,vector<Instance>> previous,current;
-    upscale::Camera camera{};
+    struct Camera {Matrix view,projection,inverseView;} camera{};
     Matrix lastVP{},previousVP{},previousProjection{};
     bool valid=false,reset=true;
     U lastCamera=0;
@@ -19,24 +19,29 @@ struct TemporalHistory {
         for(;i;i/=base){scale/=base;n+=(i%base)*scale;}
         return n-.5f;
     }
-    void begin(bool discard,bool upscale){
+    void begin(bool discard){
         previous.swap(current);current.clear();
         reset=discard || !valid;
         valid=false;
         U phases=U(ceilf(8.f*outputSize.width*outputSize.width/(float(renderSize.width)*renderSize.width)));
         U i=frame%phases+1;
-        jitter[0]=upscale?halton(i,2):0;
-        jitter[1]=upscale?halton(i,3):0;
+        jitter[0]=halton(i,2);
+        jitter[1]=halton(i,3);
+    }
+    static U readView(Matrix& v){
+        U manager=w(guest::cameraManager);
+        if(!manager)return 0;
+        U address=w(manager+8);
+        if(address<0x1000000 || address>heapEnd-0x23c)return 0;
+        memcpy(&v,ptr(address+0x1fc),64);
+        return address;
     }
     bool capture(const float* projection){
         using namespace DirectX;
         if(valid)return true;
-        U manager=w(guest::cameraManager);
-        if(!manager)return false;
-        U address=w(manager+8);
-        if(address<0x1000000 || address>heapEnd-0x23c || projection[11]!=1.f || projection[5]<=0)return false;
         Matrix p,v;
-        memcpy(&v,ptr(address+0x1fc),64);
+        U address=readView(v);
+        if(!address || projection[11]!=1.f || projection[5]<=0 || !isfinite(projection[5]))return false;
         memcpy(&p,projection,64);
         for(U i=0;i<4;i++)p.m[i][2]=.5f*(p.m[i][2]+p.m[i][3]);
         float n=-p._43/p._33,f=-p._43/(p._33-1.f);
@@ -53,7 +58,6 @@ struct TemporalHistory {
         previousVP=lastVP;
         previousProjection=reset?p:camera.projection;
         camera.view=v;camera.projection=p;
-        camera.nearPlane=n;camera.farPlane=f;camera.fov=2*atanf(1.f/p._22);
         XMStoreFloat4x4(&camera.inverseView,inv);
         XMStoreFloat4x4(&lastVP,vp);
         valid=true;return true;

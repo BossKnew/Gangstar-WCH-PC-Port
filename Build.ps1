@@ -6,7 +6,7 @@ $previousPath=$env:PYTHONPATH
 Push-Location -LiteralPath $PSScriptRoot
 try {
     if ($Release -and $HostOnly) { throw 'A release requires a full build.' }
-    if ($Release -and !$SdkRoot) { throw 'Use -SdkRoot to build a release with all graphics providers.' }
+    if ($Release -and !$SdkRoot) { throw 'Use -SdkRoot to build a release with the Intel XeSS SDK.' }
     foreach ($folder in 'build','bin') {
         if (-not (Test-Path -LiteralPath $folder)) { New-Item -Path $folder -ItemType Directory | Out-Null }
     }
