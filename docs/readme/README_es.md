@@ -12,7 +12,7 @@
 
 [English](../../README.md) | [Deutsch](README_de.md) | **[Español](README_es.md)** | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português](README_pt.md) | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
-<img src="../gwch-01.jpg" alt="Menú principal" width="49%"> <img src="../gwch-02.jpg" alt="Auto en el muelle con una rueda de la fortuna al fondo" width="49%">
+<img src="../gwch-04.webp" alt="Menú principal" width="49%"> <img src="../gwch-03.webp" alt="Personaje junto a un auto en la playa, con el muelle y la rueda de la fortuna al fondo" width="49%">
 
 </div>
 

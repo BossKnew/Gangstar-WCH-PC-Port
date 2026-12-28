@@ -12,7 +12,7 @@
 
 [English](../../README.md) | [Deutsch](README_de.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | [Português](README_pt.md) | [Русский](README_ru.md) | **[简体中文](README_zh-Hans.md)** | [繁體中文](README_zh-Hant.md)
 
-<img src="../gwch-01.jpg" alt="游戏主菜单" width="49%"> <img src="../gwch-02.jpg" alt="海边栈桥上的汽车和远处的摩天轮" width="49%">
+<img src="../gwch-04.webp" alt="游戏主菜单" width="49%"> <img src="../gwch-03.webp" alt="主角站在沙滩上的汽车旁，身后是栈桥和摩天轮" width="49%">
 
 </div>
 

@@ -12,7 +12,7 @@
 
 [English](../../README.md) | [Deutsch](README_de.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | **[한국어](README_ko.md)** | [Português](README_pt.md) | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
-<img src="../gwch-01.jpg" alt="메인 메뉴" width="49%"> <img src="../gwch-02.jpg" alt="부두 위의 자동차와 뒤편의 대관람차" width="49%">
+<img src="../gwch-04.webp" alt="메인 메뉴" width="49%"> <img src="../gwch-03.webp" alt="부두와 대관람차를 배경으로 해변에 주차된 자동차 옆에 서 있는 주인공" width="49%">
 
 </div>
 

@@ -12,7 +12,7 @@
 
 **[English](README.md)** | [Deutsch](docs/readme/README_de.md) | [Español](docs/readme/README_es.md) | [Français](docs/readme/README_fr.md) | [日本語](docs/readme/README_ja.md) | [한국어](docs/readme/README_ko.md) | [Português](docs/readme/README_pt.md) | [Русский](docs/readme/README_ru.md) | [简体中文](docs/readme/README_zh-Hans.md) | [繁體中文](docs/readme/README_zh-Hant.md)
 
-<img src="docs/gwch-01.jpg" alt="Main menu" width="49%"> <img src="docs/gwch-02.jpg" alt="Car on the pier with a Ferris wheel in the background" width="49%">
+<img src="docs/gwch-04.webp" alt="Main menu" width="49%"> <img src="docs/gwch-03.webp" alt="Player standing beside a car on the beach, with the pier and Ferris wheel behind him" width="49%">
 
 </div>
 

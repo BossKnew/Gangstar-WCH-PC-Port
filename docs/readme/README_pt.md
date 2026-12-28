@@ -12,7 +12,7 @@
 
 [English](../../README.md) | [Deutsch](README_de.md) | [Español](README_es.md) | [Français](README_fr.md) | [日本語](README_ja.md) | [한국어](README_ko.md) | **[Português](README_pt.md)** | [Русский](README_ru.md) | [简体中文](README_zh-Hans.md) | [繁體中文](README_zh-Hant.md)
 
-<img src="../gwch-01.jpg" alt="Menu principal" width="49%"> <img src="../gwch-02.jpg" alt="Carro no píer com uma roda-gigante ao fundo" width="49%">
+<img src="../gwch-04.webp" alt="Menu principal" width="49%"> <img src="../gwch-03.webp" alt="Personagem ao lado de um carro na praia, com o píer e a roda-gigante ao fundo" width="49%">
 
 </div>
 
