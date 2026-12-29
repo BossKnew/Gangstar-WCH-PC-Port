@@ -6,7 +6,7 @@
 
 **Jogue este clássico no Windows com mouse e teclado.**
 
-[![Versão para PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versão para PC](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![Plataforma – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licença – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ Destaques
 
 - Jogue em resoluções de **até 4K a 60 FPS**. Ajuste a distância de renderização, a densidade do trânsito e a quantidade de pedestres.
-- Em **Opções → Avançado**, você pode ativar separadamente as sombras aprimoradas, a iluminação global e os reflexos aprimorados.
+- **Iluminação global (SSGI)** — A luz que reflete numa parede iluminada pelo sol pode colorir a calçada ao lado.
+- **Sombras aprimoradas** — Prédios, árvores, personagens e carros projetam sombras dinâmicas, e o GTAO cria sombras de contato suaves sob os pés e os pneus.
+- **Reflexos aprimorados** — Os reflexos na pintura e nos vidros dos carros mudam conforme o ângulo de visão, e os da água acompanham as ondulações.
 - Em hardware compatível, escolha **XeSS** para o upscaling.
 - A versão portátil já inclui as bibliotecas gráficas necessárias. Você pode jogar sem instalar ferramentas de desenvolvimento.
 
@@ -100,11 +102,9 @@ Feche a janela para sair do jogo.
 
 Com o upscaling ativado, o ajuste de suavização de serrilhado fica bloqueado e a interface continua na resolução de saída.
 
-Os três efeitos funcionam tanto na resolução nativa quanto com XeSS.
+Em **Opções → Avançado**, você pode ativar cada efeito separadamente, tanto na resolução nativa quanto com XeSS.
 
-- **Iluminação global (SSGI)** — Simula a luz que se reflete entre superfícies próximas. Uma parede iluminada pode dar um toque de cor à calçada ao lado. Esse tom se dissipa quando a parede sai de cena. Com as sombras aprimoradas, as superfícies na sombra refletem menos luz e a luz azulada do céu fica mais perceptível nessas áreas.
-- **Sombras aprimoradas** combina as sombras dinâmicas de prédios, árvores, personagens e veículos com as sombras de contato (GTAO) sob os pés, sob os pneus e nos cantos. Se a oclusão ambiental já estava ativada, os dois efeitos passam a funcionar juntos e podem aumentar a carga da GPU.
-- **Reflexos aprimorados** — Os reflexos do ambiente na pintura e nos vidros dos carros mudam com o ângulo da câmera. Na água próxima, as ondulações distorcem os reflexos dos objetos visíveis na tela.
+Se a oclusão ambiental já estava ativada, as sombras aprimoradas são ativadas após a atualização e podem aumentar a carga da GPU.
 
 <details>
 <summary>Opções de inicialização válidas apenas para a sessão atual</summary>

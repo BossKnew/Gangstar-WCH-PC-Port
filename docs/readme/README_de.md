@@ -6,7 +6,7 @@
 
 **Spiele den Klassiker unter Windows mit Maus und Tastatur.**
 
-[![PC-Version](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC-Version](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![Plattform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Lizenz – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ Highlights
 
 - Spiele in **bis zu 4K bei 60 FPS**. Du kannst die Sichtweite, die Verkehrsdichte und die Anzahl der Fußgänger anpassen.
-- Unter **Optionen → Erweitert** kannst du bessere Schatten, globale Beleuchtung und bessere Reflexionen einzeln einschalten.
+- **Globale Beleuchtung (SSGI)** – Licht, das von einer sonnigen Hauswand zurückgeworfen wird, kann den Gehweg daneben leicht einfärben.
+- **Bessere Schatten** – Gebäude, Bäume, Figuren und Autos werfen dynamische Schatten, während GTAO für weiche Kontaktschatten unter Füßen und Reifen sorgt.
+- **Bessere Reflexionen** – Spiegelungen auf Autolack und Scheiben ändern sich mit dem Blickwinkel und auf dem Wasser mit den Wellen.
 - Mit kompatibler Hardware kannst du für Upscaling **XeSS** auswählen.
 - Die portable Version enthält alle nötigen Grafikbibliotheken. Zum Spielen brauchst du keine Entwicklungswerkzeuge.
 
@@ -100,11 +102,9 @@ Schließe das Fenster, um das Spiel zu beenden.
 
 Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD wird weiterhin in der Ausgabeauflösung angezeigt.
 
-Alle drei Effekte funktionieren sowohl bei nativer Auflösung als auch mit XeSS.
+Unter **Optionen → Erweitert** kannst du die drei Effekte einzeln ein- und ausschalten, sowohl bei nativer Auflösung als auch mit XeSS.
 
-- **Globale Beleuchtung (SSGI)** simuliert, wie Licht von einer Oberfläche auf eine andere fällt. Eine helle Wand kann den Gehweg daneben einfärben. Schwenkt die Wand aus dem Bild, verblasst der Farbton. Mit „Bessere Schatten“ reflektieren schattige Flächen weniger Licht, und das kühle Licht des Himmels kommt dort stärker zur Geltung.
-- **Bessere Schatten** kombiniert dynamische Schatten von Gebäuden, Bäumen, Figuren und Fahrzeugen mit Kontaktschatten (GTAO) an Füßen, Reifen und in Ecken. War die Umgebungsverdeckung aktiviert, sind jetzt beide Effekte aktiv. Das kann die Grafikkarte stärker belasten.
-- **Bessere Reflexionen** — Im Autolack und in den Scheiben spiegelt sich die Umgebung je nach Blickwinkel. Auf nahen Wasserflächen spiegeln sich Objekte, die gerade im Bild sind. Kleine Wellen verzerren das Spiegelbild.
+War die Umgebungsverdeckung zuvor eingeschaltet, ist „Bessere Schatten“ nach dem Update aktiv. Das kann die Grafikkarte stärker belasten.
 
 <details>
 <summary>Startoptionen für eine Sitzung</summary>

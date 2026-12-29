@@ -6,7 +6,7 @@
 
 **Windows에서 마우스와 키보드로 추억의 명작을 즐겨 보세요.**
 
-[![PC 버전](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 버전](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![플랫폼 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![라이선스 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ 주요 기능
 
 - **최대 4K 해상도와 60 FPS**를 지원하며, 가시거리와 차량 및 보행자 밀도를 조절할 수 있습니다.
-- **설정 → 고급**에서 그림자 효과 향상, 전역 조명, 반사 효과 향상을 각각 켤 수 있습니다.
+- **전역 조명(SSGI)**은 햇빛을 받은 벽에서 반사된 빛이 주변 보도를 벽 색으로 물들이는 효과를 재현합니다.
+- **그림자 효과 향상**을 켜면 건물, 나무, 캐릭터, 차량이 동적 그림자를 드리우고 발밑과 타이어 아래에는 부드러운 접촉 그림자(GTAO)가 생깁니다.
+- **반사 효과 향상**을 켜면 차체와 유리창에 비친 풍경은 시점에 따라 달라지고 수면에 비친 풍경은 잔물결을 따라 일렁입니다.
 - 호환되는 하드웨어에서는 초해상도에 **XeSS**를 사용할 수 있습니다.
 - 무설치 버전에는 필요한 그래픽 런타임이 포함되어 있어 개발 도구를 따로 설치하지 않아도 됩니다.
 
@@ -100,11 +102,9 @@
 
 초해상도를 켜면 안티앨리어싱 설정을 변경할 수 없으며, HUD는 출력 해상도로 표시됩니다.
 
-다음 세 가지 효과는 원본 해상도와 XeSS 모드에서 모두 사용할 수 있습니다.
+**설정 → 고급**에서 세 가지 효과를 개별적으로 켜고 끌 수 있습니다. 원본 해상도와 XeSS 모드에서 모두 사용할 수 있습니다.
 
-- **전역 조명(SSGI)**은 주변 물체에서 반사되는 빛과 하늘에서 비치는 푸른빛을 부드럽게 표현합니다. 밝은 벽의 색이 옆 보도에 번지다가 벽이 화면 밖으로 사라지면 점차 옅어집니다. 그림자 효과 향상도 켜면 그늘에서는 물체가 반사하는 빛이 약해지고 하늘에서 비치는 빛이 더 두드러집니다.
-- **그림자 효과 향상**은 건물, 나무, 캐릭터, 차량의 동적 그림자와 발밑, 타이어 아래, 모서리의 접촉 그림자(GTAO)를 함께 켭니다. 기존에 앰비언트 오클루전을 켜 둔 경우 두 효과가 모두 적용되어 GPU 부하가 늘어날 수 있습니다.
-- **반사 효과 향상**을 켜면 차체와 유리창에 비치는 풍경이 시점에 따라 달라집니다. 가까운 수면에는 화면에 보이는 풍경이 비치고 잔물결을 따라 일렁입니다.
+기존에 앰비언트 오클루전을 켜 둔 경우 업데이트 후 그림자 효과 향상이 자동으로 켜지며 GPU 부하가 늘어날 수 있습니다.
 
 <details>
 <summary>이번 실행에만 적용되는 옵션</summary>

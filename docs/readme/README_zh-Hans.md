@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版本信息](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版本信息](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![平台 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![许可证 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ 主要特色
 
 - 最高支持 **4K 分辨率和 60 FPS**，可调节绘制距离、车流量和行人密度。
-- 可在 **选项 → 高级** 中分别开关增强阴影、全局光照和增强反射。
+- **全局光照（SSGI）** 模拟光线反弹，让路面染上附近墙面的颜色。
+- **增强阴影** 为建筑、树木、人物和车辆加入动态投影，并在脚底和轮胎下方呈现柔和的接触阴影（GTAO）。
+- **增强反射** 让车漆和车窗上的倒影随视角变化，水中倒影随波纹摇曳。
 - 在支持的硬件上，可以选择 **XeSS** 进行超分辨率渲染。
 - 便携版自带所需的图形运行库，无需安装开发工具即可游玩。
 
@@ -100,11 +102,9 @@
 
 启用超分辨率后，抗锯齿设置将无法更改，游戏界面仍按输出分辨率显示。
 
-以下三项效果在原生分辨率和 XeSS 模式下均可使用。
+在 **选项 → 高级** 中可单独开关这三项效果，原生分辨率和 XeSS 模式均支持。
 
-- **全局光照（SSGI）** 模拟附近物体之间的反射光和柔和的冷色天光。明亮的墙面会让旁边的路面染上墙面的颜色，墙面移出画面后，这种颜色会逐渐淡去。同时开启增强阴影后，阴影中的物体反射的光更少，背阴处的天光也更明显。
-- **增强阴影** 同时控制建筑、树木、人物和车辆的动态投影，以及脚底、轮胎和墙角的环境光遮蔽（GTAO）。旧版已开启环境光遮蔽的玩家会自动启用这两项效果，显卡负载可能增加。
-- **增强反射** 让车漆和车窗上的环境倒影随视角变化。近处的水面会映出屏幕内可见的景物，倒影随波纹轻轻晃动。
+如果旧版已开启环境光遮蔽，更新后会自动开启增强阴影，显卡负载可能增加。
 
 <details>
 <summary>仅对本次启动生效的参数</summary>

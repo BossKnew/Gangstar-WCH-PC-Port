@@ -6,7 +6,7 @@
 
 **Windows でよみがえるあの名作を、マウスとキーボードで楽しもう。**
 
-[![PC 版のバージョン](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC 版のバージョン](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![対応環境 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![ライセンス – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ 主な特徴
 
 - **最大 4K・60 FPS** でプレイできます。描画距離や交通量、歩行者の密度も調整できます。
-- **オプション → 上級設定** で、影の強調、間接光、映り込みの強調を個別にオンにできます。
+- **間接光（SSGI）** は、日差しを浴びた壁の色が反射光で路面に映る様子を再現します。
+- **影の強調** は、建物や木、人物、車が落とす動的な影に加え、足元やタイヤの下に柔らかな接触影（GTAO）を描きます。
+- **映り込みの強調** により、車体や窓ガラスに映る景色は視点に合わせて変化し、水面の景色は波紋に合わせて揺らぎます。
 - 対応環境では、アップスケーリングに **XeSS** を選べます。
 - 配布版には必要なグラフィックスランタイムが含まれているので、開発ツールをインストールせずに遊べます。
 
@@ -100,11 +102,9 @@
 
 アップスケーリングを有効にすると、アンチエイリアスの設定は変更できなくなります。HUD は引き続き出力解像度で表示されます。
 
-次の 3 つの効果は、ネイティブ解像度でも XeSS 使用時でも利用できます。
+**オプション → 上級設定** で 3 つの効果を個別に切り替えられます。ネイティブ解像度でも XeSS 使用時でも利用できます。
 
-- **間接光（SSGI）**は、近くの物体からの反射光と、空から差す青みがかった柔らかな光を再現します。明るい壁の色が足元の路面に映り、壁が画面の外に出るとその色が薄れます。「影の強調」もオンにすると、日陰では物体からの反射光が弱まり、空からの光がより目立ちます。
-- **影の強調** は、建物や木、人物、車が落とす動的な影と、足元やタイヤの下、壁の隅などにできる接触影（GTAO）をまとめて切り替えます。以前「環境光の陰影（AO）」をオンにしていた場合は両方が有効になり、GPU の負荷が増えることがあります。
-- **映り込みの強調** をオンにすると、車体や窓ガラスに映る景色が視点に合わせて変化します。近くの水面には画面内の景色が映り、波紋に合わせて揺らぎます。
+旧版で「環境光の陰影（AO）」をオンにしていた場合、更新後は「影の強調」が有効になり、GPU の負荷が増えることがあります。
 
 <details>
 <summary>今回の起動にのみ適用するオプション</summary>

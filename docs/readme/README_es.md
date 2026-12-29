@@ -6,7 +6,7 @@
 
 **Juega este clásico en Windows con teclado y mouse.**
 
-[![Versión para PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Versión para PC](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![Plataforma – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licencia – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ Características principales
 
 - Juega a resoluciones de hasta **4K a 60 FPS** y ajusta la distancia de dibujado, la densidad del tráfico y la cantidad de peatones.
-- En **Opciones → Avanzado** puedes activar por separado las sombras mejoradas, la iluminación global y los reflejos mejorados.
+- **Iluminación global (SSGI)** — La luz que rebota en una pared soleada puede teñir la acera de su color.
+- **Sombras mejoradas** — Los edificios, árboles, personajes y coches proyectan sombras dinámicas y GTAO añade suaves sombras de contacto bajo los pies y los neumáticos.
+- **Reflejos mejorados** — Los reflejos en la carrocería y los cristales cambian con el ángulo de visión y los del agua se mueven con las ondas.
 - En equipos compatibles, elige **XeSS** para el reescalado.
 - La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
 
@@ -100,11 +102,9 @@ Para salir, cierra la ventana.
 
 Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la interfaz conserva la resolución de salida.
 
-Los tres efectos funcionan tanto a resolución nativa como con XeSS.
+En **Opciones → Avanzado** puedes activar cada efecto por separado, tanto a resolución nativa como con XeSS.
 
-- **Iluminación global (SSGI)** — Simula cómo rebota la luz entre superficies cercanas. Una pared iluminada puede teñir la acera. El tono se desvanece cuando la pared sale de la pantalla. Con las sombras mejoradas, las superficies en sombra reflejan menos luz y se aprecia más la luz fría del cielo en esas zonas.
-- **Sombras mejoradas** combina las sombras dinámicas de edificios, árboles, personajes y vehículos con sombras de contacto (GTAO) en pies, neumáticos y esquinas. Si ya tenías activada la oclusión ambiental, ahora se aplican ambos efectos y puede aumentar la carga de la GPU.
-- **Reflejos mejorados** — Los reflejos del entorno en la carrocería y los cristales cambian según el ángulo de la cámara. El agua cercana refleja los objetos visibles en pantalla y las ondas distorsionan su reflejo.
+Si ya tenías activada la oclusión ambiental, las sombras mejoradas se activan al actualizar y pueden aumentar la carga de la GPU.
 
 <details>
 <summary>Opciones de inicio para una sola sesión</summary>

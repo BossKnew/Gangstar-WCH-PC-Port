@@ -6,7 +6,7 @@
 
 **Play this classic on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![PC version](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ Highlights
 
 - Play at **up to 4K and 60 FPS**. Adjust the draw distance, traffic density, and number of pedestrians.
-- In **Options → Advanced**, you can switch enhanced shadows, global illumination and enhanced reflections on or off independently.
+- **Global Illumination (SSGI)** — Light bounces between surfaces, so a sunlit wall can tint the pavement beside it.
+- **Enhanced Shadows** — Buildings, trees, people and cars cast dynamic shadows, while GTAO adds soft shadows under feet and tires.
+- **Enhanced Reflections** — Reflections shift across car paint and windows as you move and shimmer on rippling water.
 - On supported hardware, choose **XeSS** for upscaling.
 - The portable version includes the graphics libraries you need to play. No development tools are required.
 
@@ -100,11 +102,9 @@ Close the window to quit.
 
 When upscaling is on, the anti-aliasing setting is locked and the HUD stays at the output resolution.
 
-All three effects work at native resolution and with XeSS.
+In **Options → Advanced**, you can toggle each effect separately at native resolution or with XeSS.
 
-- **Global Illumination (SSGI)** simulates light bouncing between nearby surfaces. A bright wall can tint the pavement beside it. The tint fades as the wall leaves the screen. With Enhanced Shadows on, shaded surfaces reflect less light and the soft, cool light from the sky becomes more noticeable.
-- **Enhanced Shadows** combines dynamic shadows from buildings, trees, people and cars with contact shading (GTAO) at feet, tires and corners. If you previously enabled Ambient Occlusion, both effects are now on and may increase GPU load.
-- **Enhanced Reflections** — Car paint and windows reflect the surroundings as the camera moves. Nearby water reflects objects visible on screen, and ripples distort their reflections.
+If you previously enabled Ambient Occlusion, Enhanced Shadows is already on and may increase GPU load.
 
 <details>
 <summary>Launch options for a single session</summary>

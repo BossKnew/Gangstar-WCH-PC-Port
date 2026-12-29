@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sous Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v2.0.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/latest)
+[![Version PC](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -22,7 +22,9 @@
 ## ✨ Points forts
 
 - Jouez jusqu’en **4K à 60 images par seconde** et réglez la distance d’affichage, la densité de la circulation et le nombre de piétons.
-- Dans **Options → Avancé**, vous pouvez activer séparément les ombres améliorées, l’éclairage global et les reflets améliorés.
+- **Éclairage global (SSGI)** — La lumière réfléchie par un mur ensoleillé peut donner sa couleur au trottoir voisin.
+- **Ombres améliorées** — Les bâtiments, les arbres, les personnages et les voitures projettent des ombres dynamiques, et le GTAO ajoute de légères ombres de contact sous les pieds et les pneus.
+- **Reflets améliorés** — Les reflets sur la carrosserie et les vitres varient selon l’angle de vue, et ceux sur l’eau ondulent au gré des vagues.
 - Sur les cartes graphiques compatibles, vous pouvez choisir **XeSS** pour la mise à l’échelle.
 - La version portable inclut les bibliothèques graphiques nécessaires. Vous pouvez jouer sans installer d’outils de développement.
 
@@ -100,11 +102,9 @@ Pour quitter le jeu, fermez la fenêtre.
 
 Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage est verrouillé et l’interface reste affichée à la résolution de sortie.
 
-Les trois effets fonctionnent aussi bien à la résolution native qu’avec XeSS.
+Dans **Options → Avancé**, vous pouvez activer chaque effet séparément, à la résolution native ou avec XeSS.
 
-- **Éclairage global (SSGI)** — Simule le rebond de la lumière entre les surfaces proches. Un mur éclairé peut teinter le trottoir voisin. La teinte s’estompe lorsque le mur sort du champ de la caméra. Avec les ombres améliorées, les surfaces à l’ombre renvoient moins de lumière et la lumière froide du ciel y ressort davantage.
-- **Ombres améliorées** combine les ombres dynamiques des bâtiments, des arbres, des personnages et des véhicules avec les ombres de contact (GTAO) sous les pieds, sous les pneus et dans les angles. Si l’occlusion ambiante était activée, les deux effets sont désormais actifs, ce qui peut solliciter davantage la carte graphique.
-- **Reflets améliorés** — Les reflets du décor sur la carrosserie et les vitres varient selon l’angle de vue. Sur les plans d’eau proches, les ondulations déforment le reflet des objets visibles à l’écran.
+Si l’occlusion ambiante était activée, les ombres améliorées le sont aussi après la mise à jour. La carte graphique peut alors être davantage sollicitée.
 
 <details>
 <summary>Options de lancement pour la session en cours</summary>
