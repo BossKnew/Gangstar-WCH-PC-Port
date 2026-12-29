@@ -35,11 +35,21 @@ static const Row rows[count]={
     {L"AmbientOcclusion",text::enhancedShadows,{0,1}},
     {L"GlobalIllumination",text::globalIllumination,{0,1}}
 };
-static U width=2560,cap=defaultFps;
+static vector<U> resolutions=rows[resolution].choices;
+static U preferredWidth=2560,width=preferredWidth,cap=defaultFps;
 static bool verticalSync=false,borderless=false,smaa=true;
 // These can change without rebuilding the swap chain or restarting SR.
 static bool reflect=false,shadows=false,ssgi=false;
 static U height(){return width*9/16;}
+// Keep the saved preference when a smaller monitor temporarily limits output.
+static void setMonitorSize(U screenWidth,U screenHeight){
+    resolutions.clear();
+    for(U w:rows[resolution].choices)
+        if(w<=screenWidth && w*9/16<=screenHeight)resolutions.push_back(w);
+    // Even a desktop smaller than 720p needs one usable 16:9 mode.
+    if(resolutions.empty())resolutions.push_back(16*max(1u,min(screenWidth/16,screenHeight/9)));
+    width=min(preferredWidth,resolutions.back());
+}
 static fs::path config;
 static U page=2;
 static XeMode xeMode=Native;
@@ -48,7 +58,8 @@ static void validate(){
     if(!xeSupported)xeMode=Native;
 }
 static bool locked(Setting item){
-    return (item==aa && xeMode!=Native) || (item==xess && !xeSupported);
+    return (item==resolution && resolutions.size()==1) ||
+           (item==aa && xeMode!=Native) || (item==xess && !xeSupported);
 }
 
 static float value(Setting item){
@@ -97,7 +108,7 @@ static string format(Setting item){
 }
 static void setValue(Setting item,U v,bool save){
     switch(item){
-    case resolution:width=v;break;
+    case resolution:preferredWidth=width=v;break;
     case vsync:verticalSync=v!=0;break;
     case fullscreen:borderless=v!=0;break;
     case fps:
@@ -145,11 +156,10 @@ static void load(const set<Setting>& overrides){
         }
         if(find(row.choices.begin(),row.choices.end(),v)!=row.choices.end())setValue(item,v,false);
     }
-    report("PC display %ux%u vsync=%d fullscreen=%d fps=%u",width,height(),verticalSync,borderless,cap);
 }
 static void cycle(Setting item,bool right){
     if(locked(item))return;
-    const auto& levels=rows[item].choices;
+    const auto& levels=item==resolution?resolutions:rows[item].choices;
     auto it=find(levels.begin(),levels.end(),value(item));
     // A one-off CLI value can be outside the menu's allowed choices.
     if(it==levels.end())it=right?levels.begin():levels.end()-1;

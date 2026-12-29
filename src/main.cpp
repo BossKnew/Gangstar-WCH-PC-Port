@@ -9,6 +9,7 @@ struct ReplayInput {int id,action,x,y;};
 static multimap<U,ReplayInput> script;
 static bool fullscreen=false,requestShot=false;
 static WINDOWPLACEMENT normalPlacement{sizeof(WINDOWPLACEMENT)};
+static HMONITOR windowMonitor;
 static U windowedWidth;
 static HWND window=nullptr;
 static intro::Movie* startup;
@@ -70,46 +71,74 @@ static void logPresentation(FILE* csv){
         fprintf(csv,",%u,%u",stats.PresentCount,stats.PresentRefreshCount);
     else fputs(",,",csv);
 }
-static SIZE windowSize(int width,int height,UINT dpi){
-    windowedWidth=pcOptions::width;
-    int ww=min(int(windowedWidth),int(.85*min(width,height*16/9)));
-    RECT r{0,0,ww,ww*9/16};
-    AdjustWindowRectExForDpi(&r,WS_OVERLAPPEDWINDOW,FALSE,0,dpi);
-    return {r.right-r.left,r.bottom-r.top};
+static RECT windowRect(RECT work,RECT previous,UINT dpi){
+    // The swap chain keeps the selected resolution. Fit its entire image
+    // inside the work area after reserving the caption and resize borders.
+    RECT frame{};
+    if(!AdjustWindowRectExForDpi(&frame,WS_OVERLAPPEDWINDOW,FALSE,0,dpi))
+        fail("Cannot measure window frame %u",GetLastError());
+    const LONG borderX=frame.right-frame.left,borderY=frame.bottom-frame.top;
+    LONG w=min(LONG(pcOptions::width),max(1L,work.right-work.left-borderX));
+    LONG h=min(LONG(pcOptions::height()),max(1L,work.bottom-work.top-borderY));
+    if(w*9>h*16)w=MulDiv(h,16,9);
+    else h=MulDiv(w,9,16);
+    // Centre a fitted window. Keep the user's centre for smaller presets.
+    if(w<LONG(pcOptions::width) || h<LONG(pcOptions::height()))previous=work;
+    w+=borderX;h+=borderY;
+    LONG x=clamp((previous.left+previous.right-w)/2,work.left,max(work.left,work.right-w));
+    LONG y=clamp((previous.top+previous.bottom-h)/2,work.top,max(work.top,work.bottom-h));
+    return {x,y,x+w,y+h};
 }
 static void applyWindowMode(HWND hwnd){
-    if(!hwnd || (fullscreen==pcOptions::borderless && (fullscreen || windowedWidth==pcOptions::width)))return;
+    if(!hwnd)return;
+    const bool switching=fullscreen!=pcOptions::borderless;
+    if(windowMonitor && !switching && (fullscreen || windowedWidth==pcOptions::width || IsZoomed(hwnd)))return;
+    if(IsIconic(hwnd))return;
+    HMONITOR monitor=MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST);
     MONITORINFO mi{sizeof mi};
-    if(!GetMonitorInfo(MonitorFromWindow(hwnd,MONITOR_DEFAULTTONEAREST),&mi))return;
-    constexpr UINT flags=SWP_NOACTIVATE|SWP_NOZORDER;
-    if(fullscreen!=pcOptions::borderless){
+    if(!GetMonitorInfo(monitor,&mi))return;
+    if(!windowMonitor){
+        windowMonitor=monitor;
+        windowedWidth=0;
+        const auto r=mi.rcMonitor;
+        pcOptions::setMonitorSize(r.right-r.left,r.bottom-r.top);
+        if(!startup && pcOptions::page==2)dx.needsRefresh=true;
+    }
+    UINT flags=SWP_NOACTIVATE|SWP_NOZORDER;
+    if(switching){
         fullscreen=pcOptions::borderless;
-        LONG style=IsWindowVisible(hwnd)?WS_VISIBLE:0;
-        if(fullscreen){
-            GetWindowPlacement(hwnd,&normalPlacement);
-            const auto r=mi.rcMonitor;
-            SetWindowLongPtr(hwnd,GWL_STYLE,WS_POPUP|style);
-            SetWindowPos(hwnd,nullptr,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_FRAMECHANGED|flags);
-        }else{
-            SetWindowLongPtr(hwnd,GWL_STYLE,WS_OVERLAPPEDWINDOW|style);
-            SetWindowPlacement(hwnd,&normalPlacement);
-            SetWindowPos(hwnd,nullptr,0,0,0,0,flags|SWP_FRAMECHANGED|SWP_NOMOVE|SWP_NOSIZE);
-        }
+        if(fullscreen)GetWindowPlacement(hwnd,&normalPlacement);
+        LONG style=fullscreen?WS_POPUP:WS_OVERLAPPEDWINDOW;
+        if(IsWindowVisible(hwnd))style|=WS_VISIBLE;
+        SetWindowLongPtr(hwnd,GWL_STYLE,style);
+        flags|=SWP_FRAMECHANGED;
         historyReset=true;
         report("Window borderless=%d",fullscreen);
     }
-    if(!fullscreen && windowedWidth!=pcOptions::width){
-        const auto r=mi.rcWork;
-        SIZE size=windowSize(r.right-r.left,r.bottom-r.top,GetDpiForWindow(hwnd));
-        if(!IsZoomed(hwnd) && !IsIconic(hwnd)){
-            RECT old{};GetWindowRect(hwnd,&old);
-            LONG x=clamp((old.left+old.right-size.cx)/2,r.left,max(r.left,r.right-size.cx));
-            LONG y=clamp((old.top+old.bottom-size.cy)/2,r.top,max(r.top,r.bottom-size.cy));
-            SetWindowPos(hwnd,nullptr,x,y,size.cx,size.cy,flags);
-        }
+    if(fullscreen){
+        const auto r=mi.rcMonitor;
+        SetWindowPos(hwnd,nullptr,r.left,r.top,r.right-r.left,r.bottom-r.top,flags);
+    }else if(switching && (windowedWidth==pcOptions::width || normalPlacement.showCmd==SW_SHOWMAXIMIZED)){
+        // Restore manual placement only when it still applies. A borderless
+        // launch has no previous window size, so go straight to the fitted one.
+        SetWindowPlacement(hwnd,&normalPlacement);
+        SetWindowPos(hwnd,nullptr,0,0,0,0,flags|SWP_NOMOVE|SWP_NOSIZE);
+    }else if(!IsZoomed(hwnd)){
+        RECT previous=mi.rcWork;
+        if(windowedWidth && !switching)GetWindowRect(hwnd,&previous);
+        const auto r=windowRect(mi.rcWork,previous,GetDpiForWindow(hwnd));
+        if(SetWindowPos(hwnd,nullptr,r.left,r.top,r.right-r.left,r.bottom-r.top,flags))
+            windowedWidth=pcOptions::width;
     }
 }
 static LRESULT CALLBACK windowProc(HWND h,UINT message,WPARAM key,LPARAM data){
+    // Defer changes to the game thread's frame boundary, outside the guest
+    // and the asynchronous startup of the renderer.
+    if(message==WM_DISPLAYCHANGE || message==WM_DPICHANGED ||
+       (message==WM_SETTINGCHANGE && key==SPI_SETWORKAREA) ||
+       (message==WM_MOVE && windowMonitor && !IsIconic(h) &&
+        MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST)!=windowMonitor))
+        windowMonitor=nullptr;
     if(startup){
         if(message==WM_PAINT){
             PAINTSTRUCT paint{};
@@ -190,9 +219,9 @@ static HWND openWindow(){
     wc.lpszClassName=L"GangstarWCH";wc.hCursor=LoadCursor(nullptr,IDC_ARROW);
     wc.hIcon=LoadIconW(wc.hInstance,MAKEINTRESOURCEW(1));
     RegisterClassW(&wc);
-    auto size=windowSize(GetSystemMetrics(SM_CXSCREEN),GetSystemMetrics(SM_CYSCREEN),GetDpiForSystem());
+    // Size the hidden window on its actual monitor before the first frame.
     auto h=CreateWindowW(wc.lpszClassName,L"Gangstar West Coast Hustle  |  Direct3D 12",WS_OVERLAPPEDWINDOW,
-        CW_USEDEFAULT,CW_USEDEFAULT,size.cx,size.cy,nullptr,nullptr,wc.hInstance,nullptr);
+        CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,CW_USEDEFAULT,nullptr,nullptr,wc.hInstance,nullptr);
     if(!h)fail("Cannot create window %u",GetLastError());
     RAWINPUTDEVICE mouse{1,2,0,h};
     pcInput::raw=RegisterRawInputDevices(&mouse,1,sizeof mouse)!=FALSE;
@@ -208,10 +237,10 @@ static void startGame(bool offscreen,bool hidden,bool debug,U limit,bool playInt
     startup=&movie;
     if(!offscreen)window=openWindow();
     applyWindowMode(window);
-    // Reveal the window with its first movie frame. A borderless launch
-    // saved the placement while hidden, so F11 must restore it visibly.
+    report("PC display %ux%u vsync=%d fullscreen=%d fps=%u",pcOptions::width,pcOptions::height(),
+           pcOptions::verticalSync,pcOptions::borderless,pcOptions::cap);
+    // Reveal the window with its first movie frame.
     HWND display=hidden?nullptr:window;
-    if(display && fullscreen)normalPlacement.showCmd=SW_SHOWNORMAL;
     // Keep dispatching window messages even without a movie: creating a
     // DXGI swap chain on the graphics worker can call into the window thread.
     auto graphics=async(launch::async,[limit,debug]{dx.init(window,limit,debug);});
