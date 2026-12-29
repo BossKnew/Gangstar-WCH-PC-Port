@@ -22,7 +22,7 @@
 ## ✨ Highlights
 
 - Play at **up to 4K and 60 FPS**. Adjust the draw distance, traffic density, and number of pedestrians.
-- **New in v2.0.0** — Turn on global illumination, ambient occlusion and enhanced reflections independently under **Options → Advanced**.
+- In **Options → Advanced**, you can switch enhanced shadows, global illumination and enhanced reflections on or off independently.
 - On supported hardware, choose **XeSS** for upscaling.
 - The portable version includes the graphics libraries you need to play. No development tools are required.
 
@@ -102,8 +102,8 @@ When upscaling is on, the anti-aliasing setting is locked and the HUD stays at t
 
 All three effects work at native resolution and with XeSS.
 
-- **Global Illumination (SSGI)** simulates light bouncing between nearby surfaces. A bright wall can tint the pavement beside it. The tint fades as the wall leaves the screen.
-- **Ambient Occlusion (GTAO)** adds soft shadows at characters’ feet, under tires and in corners.
+- **Global Illumination (SSGI)** simulates light bouncing between nearby surfaces. A bright wall can tint the pavement beside it. The tint fades as the wall leaves the screen. With Enhanced Shadows on, shaded surfaces reflect less light and the soft, cool light from the sky becomes more noticeable.
+- **Enhanced Shadows** combines dynamic shadows from buildings, trees, people and cars with contact shading (GTAO) at feet, tires and corners. If you previously enabled Ambient Occlusion, both effects are now on and may increase GPU load.
 - **Enhanced Reflections** — Car paint and windows reflect the surroundings as the camera moves. Nearby water reflects objects visible on screen, and ripples distort their reflections.
 
 <details>

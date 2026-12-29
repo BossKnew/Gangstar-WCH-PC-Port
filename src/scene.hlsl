@@ -29,7 +29,7 @@ struct V2P {
 #endif
 };
 #if SURFACE
-float3 shadeSurface(V2P input,float3 color);
+float3 shadeSurface(V2P input,float3 color,out float reflection);
 #endif
 V2P vsMain(V v) {
     V2P o;
@@ -94,9 +94,10 @@ float waterTint(float3 tile){return smoothstep(.075,.21,tile.b-tile.r)*smoothste
 #if DIFFUSE
 // pixels.z is the draw classification from es::draw. Retain the textured
 // vertex colour before glass, paint reflections, fog, haze and contact AO.
-float4 diffuseSample(V2P i,float3 color,float3 texel){
+float4 diffuseSample(V2P i,float3 color,float3 texel,out float receiver){
     float kind=pixels.z;
     float weight=saturate(kind);
+    receiver=weight;
     if(kind==2){
         float height=i.panel.y;
         float luma=dot(texel,float3(.299,.587,.114));
@@ -107,17 +108,30 @@ float4 diffuseSample(V2P i,float3 color,float3 texel){
         float endPanel=smoothstep(115,168,abs(i.panel.x))*smoothstep(.25,.75,abs(i.panel.z));
         float lamp=endPanel*smoothstep(.16,.4,texel.r-max(texel.g,texel.b))*(1-smoothstep(76,108,height));
         weight=smoothstep(.045,.19,luma)*smoothstep(12,36,height)*(1-.94*window)*(1-.95*lamp);
+        // The red lens remains saturated even in darker mip levels.
+        // Keep neutral headlight highlights on the same end panels too.
+        float lens=endPanel*smoothstep(24,42,height)*(1-smoothstep(76,96,height));
+        float headlight=lens*smoothstep(.68,.88,luma)*(1-smoothstep(.09,.23,chroma));
+        receiver=(1-.65*window)*(1-smoothstep(.055,.35,max(lamp,headlight)));
     }else if(kind==3){
         // Indexed wheel and underbody batches share the vehicle atlas.
         weight=.12;
+        receiver=.55;
     }else if(kind>=4){
         weight=1-saturate(4*waterBand(i.uv.y,kind==5)*waterTint(texel));
+        receiver=weight;
     }
+    // Baked creases and dark rubber already lose substantial light. Keep
+    // the transfer colour and weight independent of direct illumination.
+    float brightness=dot(color,float3(.299,.587,.114));
+    receiver*=lerp(.35,1,smoothstep(.055,.32,brightness));
+    if(opts.z>0)receiver*=1-saturate(max(emission.r,max(emission.g,emission.b)));
     return float4(saturate(color),weight);
 }
 #endif
-float4 shadeScene(V2P input,out float4 source) {
+float4 shadeScene(V2P input,out float4 source,out float2 response) {
     float4 c=input.color;
+    float receiver;
     float4 texel=1;
     if(opts.x>0){
         texel=t0.SampleBias(s0,input.uv,jitterBias.z);
@@ -132,13 +146,16 @@ float4 shadeScene(V2P input,out float4 source) {
     if(f==512 || (f==513 && a>=r)||(f==514 && a!=r)||(f==515 && a>r)||
        (f==516 && a<=r)||(f==517 && a==r)||(f==518 && a<r)) discard;
 #if DIFFUSE
-    source=diffuseSample(input,c.rgb,texel.rgb);
+    source=diffuseSample(input,c.rgb,texel.rgb,receiver);
 #else
-    source=0;
+    source=0;receiver=0;
 #endif
 #if SURFACE
-    c.rgb=shadeSurface(input,c.rgb);
+    float reflection;
+    c.rgb=shadeSurface(input,c.rgb,reflection);
+    receiver*=1-reflection;
 #endif
+    receiver*=input.fog;
     c.rgb=lerp(fogColor.rgb,c.rgb,input.fog);
     if(haze.opacity>0){
         // Match the painted skyline to distant buildings, then clear the upper sky.
@@ -150,12 +167,16 @@ float4 shadeScene(V2P input,out float4 source) {
         // Additive lights lose intensity without adding the haze colour again.
         float3 tint=control.z>0 ? float3(0,0,0) : float3(0.80,0.88,0.94);
         c.rgb=lerp(c.rgb,tint,amount);
+        receiver*=1-amount;
     }
+    // Classify the depth winner even with reflections or GI disabled.
+    // Only the body atlas draw gets the close-range shadow filter.
+    response=float2(receiver,pixels.z==2);
     return c;
 }
 float4 psMain(V2P input):SV_Target {
-    float4 unused;
-    return shadeScene(input,unused);
+    float4 unused;float2 receiver;
+    return shadeScene(input,unused,receiver);
 }
 float4 motionVector(V2P input){
     // Unjittered current-to-previous displacements, in top-left pixel space.
@@ -172,14 +193,43 @@ MRT psMotion(V2P input){
     return o;
 }
 MRT psDiffuse(V2P input){
-    MRT o;
-    o.color=shadeScene(input,o.aux);
+    MRT o;float2 receiver;
+    o.color=shadeScene(input,o.aux,receiver);
     return o;
 }
 struct MotionDiffuse {float4 color:SV_Target0;float4 motion:SV_Target1;float4 source:SV_Target2;};
 MotionDiffuse psMotionDiffuse(V2P input){
-    MotionDiffuse o;
-    o.color=shadeScene(input,o.source);
+    MotionDiffuse o;float2 receiver;
+    o.color=shadeScene(input,o.source,receiver);
+    o.motion=motionVector(input);
+    return o;
+}
+// Opaque targets are ordered colour, optional motion, optional diffuse,
+// optional RG8 sun response and body flag.
+struct Receiver {float4 color:SV_Target0;float2 response:SV_Target1;};
+Receiver psReceiver(V2P input){
+    Receiver o;float4 unused;
+    o.color=shadeScene(input,unused,o.response);
+    return o;
+}
+struct AuxReceiver {float4 color:SV_Target0;float4 aux:SV_Target1;float2 response:SV_Target2;};
+AuxReceiver psMotionReceiver(V2P input){
+    AuxReceiver o;float4 unused;
+    o.color=shadeScene(input,unused,o.response);
+    o.aux=motionVector(input);
+    return o;
+}
+AuxReceiver psDiffuseReceiver(V2P input){
+    AuxReceiver o;
+    o.color=shadeScene(input,o.aux,o.response);
+    return o;
+}
+struct MotionDiffuseReceiver {
+    float4 color:SV_Target0;float4 motion:SV_Target1;float4 source:SV_Target2;float2 response:SV_Target3;
+};
+MotionDiffuseReceiver psMotionDiffuseReceiver(V2P input){
+    MotionDiffuseReceiver o;
+    o.color=shadeScene(input,o.source,o.response);
     o.motion=motionVector(input);
     return o;
 }

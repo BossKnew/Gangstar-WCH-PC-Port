@@ -22,7 +22,7 @@
 ## ✨ Características principales
 
 - Juega a resoluciones de hasta **4K a 60 FPS** y ajusta la distancia de dibujado, la densidad del tráfico y la cantidad de peatones.
-- **Novedades de la v2.0.0** — En **Opciones → Avanzado** puedes activar por separado la iluminación global, la oclusión ambiental y los reflejos mejorados.
+- En **Opciones → Avanzado** puedes activar por separado las sombras mejoradas, la iluminación global y los reflejos mejorados.
 - En equipos compatibles, elige **XeSS** para el reescalado.
 - La versión portátil incluye las bibliotecas gráficas. Puedes jugar sin instalar herramientas de desarrollo.
 
@@ -102,8 +102,8 @@ Al activar el reescalado, se bloquea el ajuste de suavizado de bordes y la inter
 
 Los tres efectos funcionan tanto a resolución nativa como con XeSS.
 
-- **Iluminación global (SSGI)** — Simula cómo rebota la luz entre superficies cercanas. Una pared iluminada puede teñir ligeramente la acera. El tono se desvanece cuando la pared sale de la pantalla.
-- **Oclusión ambiental (GTAO)** — Añade sombras suaves a los pies de los personajes, bajo los neumáticos y en las esquinas.
+- **Iluminación global (SSGI)** — Simula cómo rebota la luz entre superficies cercanas. Una pared iluminada puede teñir la acera. El tono se desvanece cuando la pared sale de la pantalla. Con las sombras mejoradas, las superficies en sombra reflejan menos luz y se aprecia más la luz fría del cielo en esas zonas.
+- **Sombras mejoradas** combina las sombras dinámicas de edificios, árboles, personajes y vehículos con sombras de contacto (GTAO) en pies, neumáticos y esquinas. Si ya tenías activada la oclusión ambiental, ahora se aplican ambos efectos y puede aumentar la carga de la GPU.
 - **Reflejos mejorados** — Los reflejos del entorno en la carrocería y los cristales cambian según el ángulo de la cámara. El agua cercana refleja los objetos visibles en pantalla y las ondas distorsionan su reflejo.
 
 <details>

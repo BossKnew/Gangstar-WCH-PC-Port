@@ -71,10 +71,15 @@ All four Advanced settings start off and are saved separately.
 On supported hardware, XeSS cycles through OFF, Quality (1.5x), Balanced
 (1.7x) and Performance (2x). The HUD stays at the output resolution.
 Enhanced Reflections adds environment reflections to vehicles and screen-space
-reflections to nearby water. Ambient Occlusion (GTAO) adds contact shading
-around characters, wheels and corners. Global Illumination (SSGI) lets light
-bounce between nearby surfaces. It uses what the camera sees, so the effect
-fades when the source leaves the screen.
+reflections to nearby water.
+Enhanced Shadows combines dynamic sun shadows from buildings, trees, people
+and vehicles with contact shading (GTAO) under feet, wheels and in corners.
+If you enabled Ambient Occlusion in a previous version, both effects now
+turn on together. This may increase GPU load.
+Global Illumination (SSGI) adds reflected colour from nearby surfaces and
+soft, cool light from the sky. It works independently. The reflected colour
+fades when its source leaves the screen. With Enhanced Shadows on, shaded
+surfaces reflect less light and the sky light stands out more in the shade.
 
 Files and troubleshooting
 

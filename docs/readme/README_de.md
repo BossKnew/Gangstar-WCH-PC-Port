@@ -22,7 +22,7 @@
 ## ✨ Highlights
 
 - Spiele in **bis zu 4K bei 60 FPS**. Du kannst die Sichtweite, die Verkehrsdichte und die Anzahl der Fußgänger anpassen.
-- **Neu in v2.0.0** — Unter **Optionen → Erweitert** kannst du globale Beleuchtung, Umgebungsverdeckung und bessere Reflexionen einzeln einschalten.
+- Unter **Optionen → Erweitert** kannst du bessere Schatten, globale Beleuchtung und bessere Reflexionen einzeln einschalten.
 - Mit kompatibler Hardware kannst du für Upscaling **XeSS** auswählen.
 - Die portable Version enthält alle nötigen Grafikbibliotheken. Zum Spielen brauchst du keine Entwicklungswerkzeuge.
 
@@ -102,8 +102,8 @@ Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD
 
 Alle drei Effekte funktionieren sowohl bei nativer Auflösung als auch mit XeSS.
 
-- **Globale Beleuchtung (SSGI)** simuliert, wie Licht von einer Oberfläche auf eine andere fällt. So kann eine helle Wand den Gehweg daneben leicht einfärben. Schwenkt die Wand aus dem Bild, verblasst der Farbton.
-- **Umgebungsverdeckung (GTAO)** erzeugt weiche Schatten an den Füßen der Figuren, unter Reifen und in Ecken.
+- **Globale Beleuchtung (SSGI)** simuliert, wie Licht von einer Oberfläche auf eine andere fällt. Eine helle Wand kann den Gehweg daneben einfärben. Schwenkt die Wand aus dem Bild, verblasst der Farbton. Mit „Bessere Schatten“ reflektieren schattige Flächen weniger Licht, und das kühle Licht des Himmels kommt dort stärker zur Geltung.
+- **Bessere Schatten** kombiniert dynamische Schatten von Gebäuden, Bäumen, Figuren und Fahrzeugen mit Kontaktschatten (GTAO) an Füßen, Reifen und in Ecken. War die Umgebungsverdeckung aktiviert, sind jetzt beide Effekte aktiv. Das kann die Grafikkarte stärker belasten.
 - **Bessere Reflexionen** — Im Autolack und in den Scheiben spiegelt sich die Umgebung je nach Blickwinkel. Auf nahen Wasserflächen spiegeln sich Objekte, die gerade im Bild sind. Kleine Wellen verzerren das Spiegelbild.
 
 <details>

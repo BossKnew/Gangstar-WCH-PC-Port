@@ -5,21 +5,29 @@ inline void Renderer::resetEffects(){
     fx.ao=fx.reflection=fx.gi=false;
     fx.linear.Reset();fx.raw.Reset();fx.filtered.Reset();fx.color.Reset();
     fx.diffuse.Reset();fx.guide.Reset();fx.bounce.Reset();fx.indirect.Reset();
+    fx.receiver.Reset();fx.visibility.Reset();
 }
 inline void Renderer::beginEffects(){
     fx.prepared=fx.tried=false;fx.constants=0;fx.sky=0;
     fx.terrain.clear();
-    bool ao=fx.visualize?fx.visualize<=2:pcOptions::gtao;
+    bool ao=fx.visualize?fx.visualize<=2:pcOptions::shadows;
+    // The menu controls both passes. Only bounded diagnostic replays can
+    // isolate one of them or override the normal visualisation path.
+    bool sunlight=sun.mode || (ao && !fx.visualize && !sun.disabledForTest);
     bool reflection=pcOptions::reflect && !fx.visualize;
     bool gi=fx.visualize?fx.visualize>=3:pcOptions::ssgi;
-    if(fx.ao==ao && fx.reflection==reflection && fx.gi==gi)return;
+    if(fx.ao==ao && fx.reflection==reflection && fx.gi==gi &&
+       bool(sun.depth)==sunlight && (!sunlight || fx.visibility))return;
     // Descriptor slots are stable across mode switches. Retire old work
     // before writing those slots, without resetting the chain or SDK.
     wait(serial);
     resetEffects();
+    if(!sunlight && sun.depth)releaseSun();
     fx.ao=ao;fx.reflection=reflection;fx.gi=gi;
-    report("FX settings GTAO=%d reflections=%d SSGI=%d size=%ux%u",ao,reflection,gi,internal.width,internal.height);
-    if(!ao && !reflection && !gi)return;
+    report("FX settings GTAO=%d reflections=%d SSGI=%d size=%ux%u sun=%d",
+           ao,reflection,gi,internal.width,internal.height,sunlight);
+    if(!ao && !reflection && !gi && !sunlight)return;
+    if(sunlight && !sun.depth)setupSun();
     using namespace sceneShaders;
     if(!fx.unpack)fullscreenShader(fx.unpack,code(unpackDepth),DXGI_FORMAT_R32_FLOAT);
     if(ao && !fx.integrate){
@@ -37,6 +45,7 @@ inline void Renderer::beginEffects(){
         fullscreenShader(fx.addGI,code(resolveGI),rgba,Composite::add);
         fullscreenShader(fx.inspectGI,code(resolveGI),rgba);
     }
+    if(gi && sunlight && !fx.gatherSun)fullscreenShader(fx.gatherSun,code(gatherSunGI),light);
     auto desc=scene->GetDesc();
     constexpr auto read=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
     Q bytes=0;
@@ -44,8 +53,9 @@ inline void Renderer::beginEffects(){
         desc.Format=format;desc.MipLevels=UINT16(levels);
         desc.Flags=slot?D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET:D3D12_RESOURCE_FLAG_NONE;
         D3D12_CLEAR_VALUE clear{};clear.Format=format;
-        texture=slot==diffuseRT?resource(desc,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_HEAP_TYPE_DEFAULT,&clear)
-                               :resource(desc,read);
+        texture=(slot==diffuseRT || slot==receiverRT)
+            ? resource(desc,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_HEAP_TYPE_DEFAULT,&clear)
+            : resource(desc,read);
         id=view(texture.Get(),format,id);
         bytes+=dev->GetResourceAllocationInfo(0,1,&desc).SizeInBytes;
         if(!slot)return;
@@ -64,6 +74,10 @@ inline void Renderer::beginEffects(){
     }
     if(reflection){
         make(fx.color,fx.colorId,rgba,0);
+    }
+    if(sunlight){
+        make(fx.receiver,fx.receiverId,receiverFormat,receiverRT);
+        make(fx.visibility,fx.visibilityId,DXGI_FORMAT_R8_UNORM,visibilityRT);
     }
     if(gi){
         make(fx.diffuse,fx.diffuseId,rgba,diffuseRT);
@@ -84,6 +98,8 @@ inline bool Renderer::captureEffects(const float* p,float minZ,float maxZ){
         XMFLOAT4X4 view;
     };
     if(!(p[11]==1 && p[0]>0 && p[5]>0 && maxZ>minZ))return false;
+    if(sun.depth && (!isfinite(minZ) || !isfinite(maxZ) ||
+       !all_of(p,p+16,[](float v){return isfinite(v);})))return false;
     float x=temporal?2*history.jitter[0]/internal.width:0;
     float y=temporal?-2*history.jitter[1]/internal.height:0;
     // All wave speeds are multiples of 0.05 rad/s. Wrap at a whole
@@ -91,14 +107,20 @@ inline bool Renderer::captureEffects(const float* p,float minZ,float maxZ){
     float time=float(fmod(w(guest::worldTime)*.001,40*3.141592653589793));
     View v{{.5f*(p[10]+p[11]),.5f*(p[14]+p[15]),minZ,maxZ},
            {2/p[0],-2/p[5],(-1-x-p[8])/p[0],(1-y-p[9])/p[5]},
-           {float(internal.width),float(internal.height),time,float(fx.visualize)}};
-    if(!TemporalHistory::readView(v.view) || !(v.depth[0]>1 && v.depth[1]<0))return false;
+           {float(internal.width),float(internal.height),time,fx.inspectLinearGI?-float(fx.visualize):float(fx.visualize)}};
+    U eye=TemporalHistory::readView(v.view);
+    if(!eye || !(v.depth[0]>1 && v.depth[1]<0))return false;
     auto inv=XMMatrixInverse(nullptr,XMLoadFloat4x4(&v.view));
     if(XMMatrixIsInfinite(inv) || XMMatrixIsNaN(inv))return false;
     memcpy(upload(sizeof v,256,&fx.constants),&v,sizeof v);
-    if(fx.gi){
+    if(eye==shadowScene::camera && shadowScene::active){
+        sun.eye=eye;
+        XMStoreFloat4x4(&sun.inverseView,inv);
+    }
+    if(fx.runGI || sun.eye){
         constexpr float empty[4]{};
-        list->ClearRenderTargetView(colorHandle(diffuseRT),empty,0,nullptr);
+        if(fx.runGI)list->ClearRenderTargetView(colorHandle(diffuseRT),empty,0,nullptr);
+        if(sun.eye)list->ClearRenderTargetView(colorHandle(receiverRT),empty,0,nullptr);
         bind();
     }
     return true;
@@ -106,6 +128,9 @@ inline bool Renderer::captureEffects(const float* p,float minZ,float maxZ){
 inline void Renderer::prepareEffects(){
     constexpr auto read=D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE,rt=D3D12_RESOURCE_STATE_RENDER_TARGET,
         z=D3D12_RESOURCE_STATE_DEPTH_WRITE,src=D3D12_RESOURCE_STATE_COPY_SOURCE,dst=D3D12_RESOURCE_STATE_COPY_DEST;
+    // The opaque ES draws have now supplied this frame's skinning and wheel
+    // transforms. No need to defer the main view or replay its colour passes.
+    if(sun.eye && sun.eye==shadowScene::camera)drawSun();
     fx.prepared=true;++fx.frames;
     stamp(2);
     list->OMSetRenderTargets(0,nullptr,FALSE,nullptr);
@@ -133,14 +158,18 @@ inline void Renderer::prepareEffects(){
         barrier(fx.raw.Get(),rt,read);barrier(fx.filtered.Get(),read,rt);
         fullscreenPass(fx.denoise.Get(),fx.rawId,colorHandle(fxRT+6),internal);
         barrier(fx.filtered.Get(),rt,read);
-        fullscreenPass(fx.multiply.Get(),fx.filteredId,target(),internal);
+        if(!sun.constants)fullscreenPass(fx.multiply.Get(),fx.filteredId,target(),internal);
+    }
+    if(sun.constants){
+        stamp(13);
+        applySun(false);
     }
     if(fx.visualize && fx.ao){
         list->SetGraphicsRootDescriptorTable(5,textureHandle(fx.linearId));
         fullscreenPass(fx.inspect.Get(),0,target(),internal);
     }
     stamp(4);
-    if(fx.gi){
+    if(fx.runGI){
         // Reuse the depth reconstruction even when GTAO is disabled. t3 is
         // free until the water pass, which samples the *lit* scene later.
         barrier(fx.diffuse.Get(),rt,read);
@@ -151,14 +180,19 @@ inline void Renderer::prepareEffects(){
         barrier(fx.guide.Get(),rt,read);
         list->SetGraphicsRootDescriptorTable(2,textureHandle(fx.guideId));
         barrier(fx.bounce.Get(),read,rt);
-        fullscreenPass(fx.gather.Get(),0,colorHandle(bounceRT),fx.half);
+        fullscreenPass(sun.constants?fx.gatherSun.Get():fx.gather.Get(),sun.constants?fx.visibilityId:0,
+                       colorHandle(bounceRT),fx.half);
         barrier(fx.bounce.Get(),rt,read);
         stamp(5);
-        barrier(fx.indirect.Get(),read,rt);
-        fullscreenPass(fx.filterGI.Get(),fx.bounceId,colorHandle(filteredRT),fx.half);
-        barrier(fx.indirect.Get(),rt,read);
+        // Linear energy captures bypass the brightness-dependent denoiser.
+        if(!fx.inspectLinearGI){
+            barrier(fx.indirect.Get(),read,rt);
+            fullscreenPass(fx.filterGI.Get(),fx.bounceId,colorHandle(filteredRT),fx.half);
+            barrier(fx.indirect.Get(),rt,read);
+        }
         stamp(6);
-        fullscreenPass(fx.visualize?fx.inspectGI.Get():fx.addGI.Get(),fx.indirectId,target(),internal);
+        fullscreenPass(fx.visualize?fx.inspectGI.Get():fx.addGI.Get(),
+                       fx.inspectLinearGI?fx.bounceId:fx.indirectId,target(),internal);
         barrier(fx.diffuse.Get(),read,rt);
     }else{stamp(5);stamp(6);}
     stamp(7);

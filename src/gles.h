@@ -63,7 +63,7 @@ struct Array {
     }
 };
 struct Texture {
-    enum Atlas {other,vehicles,props,ground00,ground03,cutout} atlas=other;
+    enum Atlas {other,vehicles,props,ground00,ground03,cutout,characters} atlas=other;
     // GL names change on a reload. Identify the decoded 3.1.2 atlases,
     // then further restrict by vertex layout, draw state and UV region.
     static Atlas identify(const B* rgba,U width,U height,U pitch){
@@ -80,6 +80,7 @@ struct Texture {
         }
         switch(hash){
         case 0xf7934be4:return cutout; // props_alpha, including rails and shrubs
+        case 0x29e6bef7:return characters; // char_all
         case 0xb191579f:return ground00;
         case 0xe7b3922f:return ground03;
         case 0x2f8bf5d4:case 0x19dcee3b:case 0xd3eb0d1c:case 0x25b3433c:case 0x7a80cca3:return vehicles;
@@ -318,10 +319,15 @@ static void draw(U mode,U first,U count,U indexType,U indices){
         p.depth==GL_LEQUAL && !p.write && !p.stencil && (p.mask&7)==7 &&
         p.src==GL_SRC_ALPHA && p.dst==GL_ONE_MINUS_SRC_ALPHA && !cap[GL_ALPHA_TEST] &&
         textured[0] && uvp && !textured[1] && env[0]==combineMode && tex[bound[0]].atlas==Texture::cutout;
+#ifdef WCH_SHADOW_AUDIT
+    if(!dx.hud && mode==GL_TRIANGLES && constants.projection.m[11]==1 && shortIndices)
+        shadowAudit::draw(pos.address,ibo?0:indices,p.packedCity,cutout,bound[0],(const uint16_t*)idx,n,
+                          (const Vertex*)stream,lo,constants.model.m,constants.projection.m,dx.fx.prepared);
+#endif
     if(!cutout)dx.flushCutoutEdges();
     bool coast=false,terrain=false;
     auto& fx=dx.fx;
-    if((fx.ao || fx.reflection || fx.gi) && !dx.hud && !dx.useFullScene() && constants.projection.m[11]==1 &&
+    if((fx.ao || fx.reflection || fx.runGI || shadowScene::active) && !dx.hud && !dx.useFullScene() && constants.projection.m[11]==1 &&
        viewport==array<int,4>{0,0,1024,600} && p.type==3){
         if(!fx.tried && p.depth && p.write && maxZ>minZ){
             if(!dx.captureEffects(constants.projection.m,minZ,maxZ)){
@@ -415,8 +421,9 @@ static void draw(U mode,U first,U count,U indexType,U indices){
             }
         }
     }
-    p.diffuse=dx.writingDiffuse();
-    if(p.diffuse){
+    p.diffuse=fx.runGI && dx.writingMaterials();
+    p.receiver=dx.sun.eye && dx.writingMaterials();
+    if(p.diffuse || p.receiver){
         // Match the actual depth winner, including excluded materials. A
         // zero weight prevents the surface behind it from leaking light.
         float kind=0;
@@ -452,10 +459,22 @@ static void draw(U mode,U first,U count,U indexType,U indices){
     cmd->SetGraphicsRootConstantBufferView(0,ca);
     D3D12_VERTEX_BUFFER_VIEW vb{va,U(vertexBytes),stride};
     D3D12_INDEX_BUFFER_VIEW ib{ia,n*(shortIndices?2u:4u),shortIndices?DXGI_FORMAT_R16_UINT:DXGI_FORMAT_R32_UINT};
+    if(dx.sun.eye && !fx.prepared && !dx.sun.staticOnly && !dx.hud && mode==GL_TRIANGLES &&
+       shortIndices && !p.packedCity && p.depth==GL_LEQUAL && p.write && !p.stencil && (p.mask&7)==7 &&
+       !cap[GL_BLEND] && !cap[GL_ALPHA_TEST] && textured[0] && uvp && constants.projection.m[11]==1 &&
+       viewport==array<int,4>{0,0,1024,600}){
+        const auto atlas=tex[bound[0]].atlas;
+        // Skinned characters and car bodies have 24-byte input vertices.
+        // World-space wheel batches use the same car atlases at stride 36.
+        bool person=atlas==Texture::characters && pos.pitch()==24;
+        bool body=atlas==Texture::vehicles && pos.pitch()==24;
+        if(person || body || (atlas==Texture::vehicles && pos.pitch()==36))
+            dx.sun.actors.push_back({vb,ib,ca,n,-int(lo),person,body?pos.address:0,body?indices:0});
+    }
     if(terrain){
         const auto& t=tex[bound[0]];
         Pipeline overlay=p;
-        overlay.surface=3;overlay.aux=0;overlay.mask=7;overlay.diffuse=false;
+        overlay.surface=3;overlay.aux=0;overlay.mask=7;overlay.diffuse=overlay.receiver=false;
         overlay.depth=GL_EQUAL;overlay.write=0;overlay.stencil=0;
         overlay.src=GL_SRC_ALPHA;overlay.dst=GL_ONE_MINUS_SRC_ALPHA;
         fx.terrain.push_back({overlay,vb,ib,screen,rect,ca,n,t.view,t.sampler(),-int(lo)});
@@ -648,3 +667,4 @@ static U graphics(CPU& c,Import id){
     }
     return 0;
 }
+#include "sun_shadow.h"

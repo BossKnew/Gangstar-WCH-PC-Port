@@ -37,20 +37,30 @@ for %%M in (0 1 2) do (
 )
 fxc /nologo /O3 /D SURFACE=0 /T vs_5_1 /E vsFull /Fh build\vsFull.h /Vn vsFull src\effects.hlsl
 if errorlevel 1 exit /b 1
-rem Only opaque geometry before the sky can write the diffuse target.
+rem Opaque scene, with optional diffuse and sun receiver targets.
 for %%M in (0 1) do (
   fxc /nologo /O3 /D SURFACE=%%M /D DIFFUSE=1 /T vs_5_1 /E vsMain /Fh build\scene%%MvsDiffuse.h /Vn scene%%MvsDiffuse src\effects.hlsl
   if errorlevel 1 exit /b 1
-  for %%P in (psDiffuse psMotionDiffuse) do (
+  for %%P in (psDiffuse psMotionDiffuse psReceiver psMotionReceiver psDiffuseReceiver psMotionDiffuseReceiver) do (
     fxc /nologo /O3 /D SURFACE=%%M /D DIFFUSE=1 /T ps_5_1 /E %%P /Fh build\scene%%M%%P.h /Vn scene%%M%%P src\effects.hlsl
     if errorlevel 1 exit /b 1
   )
 )
-for %%P in (guideGI gatherGI filterGI resolveGI) do (
+for %%S in (sunVS sunActorVS) do (
+  fxc /nologo /O3 /T vs_5_1 /E %%S /Fh build\%%S.h /Vn %%S src\sun_caster.hlsl
+  if errorlevel 1 exit /b 1
+)
+fxc /nologo /O3 /T ps_5_1 /E sunCutout /Fh build\sunCutout.h /Vn sunCutout src\sun_caster.hlsl
+if errorlevel 1 exit /b 1
+for %%P in (sunMask sunDepth sunSplits) do (
+  fxc /nologo /O3 /T ps_5_1 /E %%P /Fh build\%%P.h /Vn %%P src\sun_shadow.hlsl
+  if errorlevel 1 exit /b 1
+)
+for %%P in (guideGI gatherGI gatherSunGI filterGI resolveGI) do (
   fxc /nologo /O3 /D SURFACE=0 /T ps_5_1 /E %%P /Fh build\%%P.h /Vn %%P src\indirect.hlsl
   if errorlevel 1 exit /b 1
 )
-for %%P in (psDepth psFallback unpackDepth reduceDepth gtao denoiseAO applyAO inspectDepth coastPS) do (
+for %%P in (psDepth psFallback unpackDepth reduceDepth gtao denoiseAO applyAO sunApply sunApplyAO testSun inspectDepth coastPS) do (
   fxc /nologo /O3 /D SURFACE=0 /T ps_5_1 /E %%P /Fh build\%%P.h /Vn %%P src\effects.hlsl
   if errorlevel 1 exit /b 1
 )

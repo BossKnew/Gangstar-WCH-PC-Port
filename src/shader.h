@@ -8,12 +8,20 @@ namespace sceneShaders {
 #include "scene0vsDiffuse.h"
 #include "scene0psDiffuse.h"
 #include "scene0psMotionDiffuse.h"
+#include "scene0psReceiver.h"
+#include "scene0psMotionReceiver.h"
+#include "scene0psDiffuseReceiver.h"
+#include "scene0psMotionDiffuseReceiver.h"
 #include "scene1VS.h"
 #include "scene1psMain.h"
 #include "scene1psMotion.h"
 #include "scene1vsDiffuse.h"
 #include "scene1psDiffuse.h"
 #include "scene1psMotionDiffuse.h"
+#include "scene1psReceiver.h"
+#include "scene1psMotionReceiver.h"
+#include "scene1psDiffuseReceiver.h"
+#include "scene1psMotionDiffuseReceiver.h"
 #include "scene2VS.h"
 #include "scene2psMain.h"
 #include "scene2psMotion.h"
@@ -26,9 +34,19 @@ namespace sceneShaders {
 #include "denoiseAO.h"
 #include "applyAO.h"
 #include "inspectDepth.h"
+#include "sunVS.h"
+#include "sunActorVS.h"
+#include "sunSplits.h"
+#include "sunCutout.h"
+#include "sunApply.h"
+#include "sunApplyAO.h"
+#include "testSun.h"
+#include "sunMask.h"
+#include "sunDepth.h"
 #include "coastPS.h"
 #include "guideGI.h"
 #include "gatherGI.h"
+#include "gatherSunGI.h"
 #include "filterGI.h"
 #include "resolveGI.h"
 
@@ -39,6 +57,14 @@ struct Material {D3D12_SHADER_BYTECODE vs,ps,motion;};
 constexpr Material diffuseMaterials[]={
     {code(scene0vsDiffuse),code(scene0psDiffuse),code(scene0psMotionDiffuse)},
     {code(scene1vsDiffuse),code(scene1psDiffuse),code(scene1psMotionDiffuse)}
+};
+constexpr Material receiverMaterials[]={
+    {code(scene0vsDiffuse),code(scene0psReceiver),code(scene0psMotionReceiver)},
+    {code(scene1vsDiffuse),code(scene1psReceiver),code(scene1psMotionReceiver)}
+};
+constexpr Material diffuseReceiverMaterials[]={
+    {code(scene0vsDiffuse),code(scene0psDiffuseReceiver),code(scene0psMotionDiffuseReceiver)},
+    {code(scene1vsDiffuse),code(scene1psDiffuseReceiver),code(scene1psMotionDiffuseReceiver)}
 };
 constexpr Material materials[]={
     {code(scene0VS),code(scene0psMain),code(scene0psMotion)},

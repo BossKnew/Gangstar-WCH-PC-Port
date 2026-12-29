@@ -12,7 +12,7 @@ struct Label {
 };
 #include "pc_text.h"
 }
-enum Setting : U {resolution,vsync,fullscreen,fps,aa,af,distance,density,xess,reflections,ambientOcclusion,globalIllumination,count};
+enum Setting : U {resolution,vsync,fullscreen,fps,aa,af,distance,density,xess,reflections,enhancedShadows,globalIllumination,count};
 static_assert(count==3*4); // Display, Graphics and Advanced share four selectors.
 enum XeMode : U { Native=0, Quality=1, Balanced=2, Performance=3 };
 struct Row {
@@ -31,13 +31,14 @@ static const Row rows[count]={
     {L"NPCDensity",text::density,{1,2,3,4}},
     {L"XeSS",text::xess,{Native,Quality,Balanced,Performance}},
     {L"EnhancedReflections",text::reflections,{0,1}},
-    {L"AmbientOcclusion",text::ambientOcclusion,{0,1}},
+    // Keep the existing key so previously saved AO choices also control sunlight.
+    {L"AmbientOcclusion",text::enhancedShadows,{0,1}},
     {L"GlobalIllumination",text::globalIllumination,{0,1}}
 };
 static U width=2560,cap=defaultFps;
 static bool verticalSync=false,borderless=false,smaa=true;
 // These can change without rebuilding the swap chain or restarting SR.
-static bool reflect=false,gtao=false,ssgi=false;
+static bool reflect=false,shadows=false,ssgi=false;
 static U height(){return width*9/16;}
 static fs::path config;
 static U page=2;
@@ -62,7 +63,7 @@ static float value(Setting item){
     case density:return worldSettings.traffic;
     case xess:return float(xeMode);
     case reflections:return reflect;
-    case ambientOcclusion:return gtao;
+    case enhancedShadows:return shadows;
     case globalIllumination:return ssgi;
     default:return 0;
     }
@@ -76,7 +77,7 @@ static string format(Setting item){
     const auto v=value(item);
     switch(item){
     case resolution:return to_string(width)+"×"+to_string(height());
-    case vsync:case fullscreen:case reflections:case ambientOcclusion:case globalIllumination:
+    case vsync:case fullscreen:case reflections:case enhancedShadows:case globalIllumination:
         return (v?text::on:text::off).get();
     case fps:return to_string(cap)+" FPS";
     case aa:if(locked(aa))return text::xess.get();
@@ -106,7 +107,7 @@ static void setValue(Setting item,U v,bool save){
     case aa:smaa=v!=0;break;
     case xess:xeMode=XeMode(v);break;
     case reflections:reflect=v!=0;break;
-    case ambientOcclusion:gtao=v!=0;break;
+    case enhancedShadows:shadows=v!=0;break;
     case globalIllumination:ssgi=v!=0;break;
     case af:worldSettings.setAnisotropy(v);break;
     case distance:worldSettings.drawDistance=float(v);break;
@@ -127,6 +128,14 @@ static void load(const set<Setting>& overrides){
         auto item=Setting(i);
         if(overrides.contains(item))continue;
         const Row& row=rows[i];
+        if(item==enhancedShadows){
+            // Reject malformed numeric prefixes such as "1x". Do not
+            // rewrite a missing or invalid preference on launch.
+            wchar_t raw[4]{};
+            GetPrivateProfileStringW(L"PC",row.key,L"0",raw,4,config.c_str());
+            setValue(item,wstring_view(raw)==L"1",false);
+            continue;
+        }
         U v=GetPrivateProfileIntW(L"PC",row.key,-1,config.c_str());
         // Only old backend 3 was XeSS. Preserve its preset until the user
         // saves the combined selector. Retired backends stay at native size.

@@ -251,6 +251,9 @@ static void startGame(bool offscreen,bool hidden,bool debug,U limit,bool playInt
     startup=nullptr;
 }
 static void shutdownGame(const string& tag,FILE* csv=nullptr){
+#ifdef WCH_SHADOW_AUDIT
+    shadowAudit::close();
+#endif
     dx.shutdown(tag);
     audio::finish();
     if(csv){
@@ -293,7 +296,16 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         if(a=="--inspect-depth")dx.fx.visualize=1;
         if(a=="--inspect-normals")dx.fx.visualize=2;
         if(a=="--inspect-gi")dx.fx.visualize=3;
+        if(a=="--inspect-gi-linear")dx.fx.inspectLinearGI=true;
         if(a=="--inspect-material")dx.fx.visualize=4;
+        if(a=="--inspect-gi-wall"){dx.fx.visualize=5;dx.sun.mode=1;}
+        if(a=="--inspect-gi-ground"){dx.fx.visualize=6;dx.sun.mode=1;}
+        if(a=="--sun-shadow")dx.sun.mode=1;
+        if(a=="--no-sun-shadow")dx.sun.disabledForTest=true;
+        if(a=="--inspect-sun-depth")dx.sun.mode=2;
+        if(a=="--inspect-sun-mask")dx.sun.mode=3;
+        if(a=="--inspect-sun-cascades")dx.sun.mode=4;
+        if(a=="--sun-static"){if(!dx.sun.mode)dx.sun.mode=1;dx.sun.staticOnly=true;}
         if(a=="--mute")muted=true;
         if(a=="--fps"){
             pcOptions::cap=fpsCap=atoi(arg())==30?30u:defaultFps;
@@ -330,7 +342,13 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
             while(f>>tick>>e.id>>e.action>>e.x>>e.y)script.emplace(tick,e);
         }
     }
-    if((hidden||offscreen||stepClock||probeAf||debug||dx.fx.visualize)&&!limit)return 1;
+    if(dx.fx.inspectLinearGI){
+        if(!dx.fx.visualize)dx.fx.visualize=3;
+        if(dx.fx.visualize!=3 && dx.fx.visualize!=5 && dx.fx.visualize!=6)return 1;
+    }
+    if((hidden||offscreen||stepClock||probeAf||debug||dx.fx.visualize||dx.sun.mode)&&!limit)return 1;
+    if(dx.sun.disabledForTest && (!limit || dx.sun.mode))return 1;
+    if(dx.sun.mode && dx.fx.visualize && (dx.sun.mode!=1 || dx.fx.visualize<3))return 1;
     logfp=_wfopen((gameRoot/(tag+".log")).c_str(),L"wb");
     if(!logfp)fail("Cannot write the game log. Extract the ZIP into a writable folder first.");
     try{
@@ -340,6 +358,9 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         fs::create_directories(userdata);
     }catch(const fs::filesystem_error& e){fail("Cannot access game files: %s",e.what());}
     pcOptions::load(overrides);
+#ifdef WCH_SHADOW_AUDIT
+    if(offscreen && stepClock && limit)shadowAudit::open(tag);
+#endif
     if(trafficOverride)worldSettings.traffic=trafficOverride;
     if(pedestrianOverride)worldSettings.pedestrians=pedestrianOverride;
     population::stockPoolComparison=testing && trafficOverride==1 && pedestrianOverride==1;
@@ -390,6 +411,9 @@ int WINAPI WinMain(HINSTANCE,HINSTANCE,LPSTR,int){
         pcInput::end();
         if(w(guest::worldTime)!=previousWorldTime)stabilizePhysics();
         const bool shot=exchange(requestShot,false) || shots.contains(frame);
+#ifdef WCH_SHADOW_AUDIT
+        shadowAudit::finish(shot);
+#endif
         dx.finish(shot?(tag+"-"+to_string(frame)+".bmp").c_str():nullptr);
         applyWindowMode(window);
         double end=now();

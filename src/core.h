@@ -164,6 +164,10 @@ static U callG(U pc,initializer_list<U> args={});
 namespace pcInput { static bool advanceRequested; }
 #include "world_settings.h"
 #include "view_distance.h"
+#include "shadow_scene.h"
+#ifdef WCH_SHADOW_AUDIT
+#include "shadow_audit.h"
+#endif
 #include "population.h"
 #include "pc_options.h"
 #include "font_atlas.h"
@@ -190,7 +194,13 @@ static U callG(U pc,initializer_list<U> args){
             c.r[0]=platform(c,id);
         }else if(a>=0x20000 && a<0x20400)c.r[0]=java(c,(a-0x20000)/4);
         else if(a==0x30000){endScene();c.r[15]=endSceneResume;}
-        else if(a==0x30004){viewDistance::begin(c.r[0]);c.r[15]=0x2beeb5;}
+        else if(a==0x30004){
+            if(shadowScene::active)shadowScene::observe(c.r[4],c.r[0]);
+#ifdef WCH_SHADOW_AUDIT
+            shadowAudit::collect(c.r[4],c.r[0]);
+#endif
+            viewDistance::begin(c.r[0]);c.r[15]=0x2beeb5;
+        }
         else if(a==0x30008){viewDistance::end();c.r[15]=0x2bf14d;}
         else if(a==0x3000c){population::preparePool(c.r[1]);c.r[15]=0x2eee17;}
         else if(a==0x30010){mouseLook::apply(c.r[4],bit_cast<float>(c.r[6]));c.r[15]=0x31e33d;}

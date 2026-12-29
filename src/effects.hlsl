@@ -3,7 +3,7 @@
 cbuffer SceneView : register(b1) {
     float4 depthRange; // projection Z scale, offset, viewport min, max
     float4 ray;        // view ray xy = uv * scale + bias, z = 1
-    float4 sizeTime;   // internal width/height, world seconds, debug view
+    float4 sizeTime;   // internal width/height, world seconds, debug view (negative for raw GI)
     float4x4 worldToEye;
 };
 Texture2D<float> sceneZ:register(t2);
@@ -124,6 +124,36 @@ float4 applyAO(Full i):SV_Target {
     return float4((.42+.58*v).xxx,1);
 }
 
+// t0 is the frame's single filtered visibility result. t1 is the opaque
+// material response. t3 is available for GTAO until GI binds its albedo.
+float4 compositeSun(int2 p,float ao){
+    float blocked=1-t0.Load(int3(p,0)).r;
+    float direct=.32*blocked*t1.Load(int3(p,0)).r;
+    float contact=.58*(1-ao);
+    // Preserve the stronger shadow and only part of the weaker one's
+    // remaining contrast. Both inputs reduce to their original curve alone.
+    float scale=(1-max(direct,contact))*(1-.35*min(direct,contact));
+    return float4(scale.xxx,1);
+}
+float4 sunApply(Full i):SV_Target {return compositeSun(int2(i.pos.xy),1);}
+float4 sunApplyAO(Full i):SV_Target {
+    return compositeSun(int2(i.pos.xy),opaque.Load(int3(i.pos.xy,0)).r);
+}
+
+// View-space distances in centimetres, shared by GI and its visibility tests.
+static const float giRadius=600;
+static const float giEnd=4500;
+
+// Controlled GI-only captures. Replace the visibility field, leaving the
+// material, normals, sampling pattern and receiving response untouched.
+float testSun(Full i):SV_Target {
+    float z=depthAt(i.pos.xy),edge;
+    if(z<=0 || z>=giEnd+giRadius)return 1;
+    float3 n=normalAt(i.pos.xy,eyeAt(i.uv,z),edge);
+    float up=abs(mul(n,(float3x3)worldToEye).z);
+    return abs(sizeTime.w)==5?step(.25,up):1-step(.9,up);
+}
+
 // Four horizontal 90-degree faces stacked vertically. The upper sky and
 // lower ground are outside the painted strip. Clamp within each face.
 float3 environment(float3 d){
@@ -205,7 +235,7 @@ float4 reflectedWater(float3 eye,float3 normal){
     return float4(lerp(env,hit.rgb,hit.a),.32+.53*fresnel);
 }
 #if SURFACE
-float3 shadeSurface(V2P input,float3 color){
+float3 shadeSurface(V2P input,float3 color,out float reflected){
     float3 eye=input.eyeHeight.xyz;
     float3 n=input.eyeNormal;
     n*=rsqrt(max(.0001,dot(n,n)));
@@ -234,10 +264,12 @@ float3 shadeSurface(V2P input,float3 color){
                  environment(dir+dy)+environment(dir-dy))*.25;
     env=lerp(soft,env,.28+.72*glass);
     float3 tint=lerp(.54+.46*color,float3(.67,.79,.88),glass);
+    reflected=weight;
     return lerp(color,env*tint,weight);
 #else
     float4 reflection=reflectedWater(eye,n);
-    return lerp(color,reflection.rgb,reflection.a*(1-smoothstep(10000,15000,length(eye))));
+    reflected=reflection.a*(1-smoothstep(10000,15000,length(eye)));
+    return lerp(color,reflection.rgb,reflected);
 #endif
 }
 #endif

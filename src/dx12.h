@@ -40,6 +40,7 @@ struct Arena {
 struct Pipeline {
     bool packedCity=false;
     bool diffuse=false; // Additional unreflected colour and SSGI weight.
+    bool receiver=false; // Material response to direct sunlight.
     U surface=0; // fixed function, vehicle, transparent water, terrain water
     U aux=0; // 0 color, 1 motion, 2 preserve motion
     U type=3,src=1,dst=0,mask=15,cull=1,front=1,depth=0,write=1;
@@ -115,7 +116,8 @@ struct Renderer {
     U stampCapacity=0;
     ComPtr<IDXGIAdapter3> memoryStats;
     Q peakLocal=0;
-    static constexpr U stampsPerFrame=11;
+    // Queries 11..13 are resolved only for a complete sun pass.
+    static constexpr U stampsPerFrame=14;
     vector<B> effectSamples;
     void stamp(U slot){
         if(frame<stampCapacity)list->EndQuery(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,stampsPerFrame*frame+slot);
@@ -126,6 +128,8 @@ struct Renderer {
     static constexpr U fullRT=2*buffers+3,motionRT=fullRT+1,depthRT=fullRT+2;
     static constexpr U fxRT=depthRT+1;
     static constexpr U diffuseRT=fxRT+7,guideRT=diffuseRT+1,bounceRT=guideRT+1,filteredRT=bounceRT+1;
+    static constexpr U receiverRT=filteredRT+1,visibilityRT=receiverRT+1;
+    static constexpr auto receiverFormat=DXGI_FORMAT_R8G8_UNORM;
     // Single-texture triangle lists can reuse this frame's uploaded geometry.
     struct SceneDraw {
         Pipeline pipeline;
@@ -141,23 +145,66 @@ struct Renderer {
     vector<SceneDraw> cutoutEdges;
     struct {
         bool ao=false,reflection=false,gi=false,prepared=false,tried=false;
+        bool runGI=false,inspectLinearGI=false;
         vector<SceneDraw> terrain;
         Q constants=0;
         U sky=0,visualize=0;
         Resource linear,raw,filtered,color;
         Resource diffuse,guide,bounce,indirect;
+        Resource receiver,visibility;
+        U receiverId=0,visibilityId=0;
         U diffuseId=0,guideId=0,bounceId=0,indirectId=0;
         upscale::Extent half{};
-        ComPtr<ID3D12PipelineState> normals,gather,filterGI,addGI,inspectGI;
+        ComPtr<ID3D12PipelineState> normals,gather,gatherSun,filterGI,addGI,inspectGI;
         U linearId=0,mipId[5]{},rawId=0,filteredId=0,colorId=0;
         ComPtr<ID3D12PipelineState> unpack,reduce,integrate,denoise,multiply,inspect;
         U frames=0,carDraws=0,waterDraws=0,coastDraws=0,invalid=0;
     } fx;
+    struct {
+        static constexpr U size=2048,levels=3;
+        U mode=0,id=0,eye=0,peakUpload=0,peakFrame=0;
+        bool staticOnly=false,disabledForTest=false;
+        DirectX::XMFLOAT4X4 inverseView{};
+        Q constants=0;
+        Resource depth,city;
+        ComPtr<ID3D12PipelineState> opaque,cutout,actor,apply,applyAO,visibility,test,showDepth,showMask,showSplits;
+        shadowScene::Grid grid{};
+        vector<shadowScene::Source> sources;
+        struct Range {U texture,first,count;float x0,y0,x1,y1;};
+        vector<Range> ranges;
+        vector<shadowScene::Corner> solid,crowns;
+        // Frame-local ES allocations. The vertex stream is immutable even
+        // when another character reuses the guest's skinning scratch space.
+        struct Actor {
+            D3D12_VERTEX_BUFFER_VIEW vertices;
+            D3D12_INDEX_BUFFER_VIEW indices;
+            Q model;
+            U count;
+            int base;
+            bool person;
+            U bodyStream,bodyIndices;
+        };
+        vector<Actor> actors;
+        struct Stats {
+            double cpu;
+            U palms,people,cars,extraBodies,actorBytes,upload;
+            bool rebuild;
+            int cellX[levels],cellY[levels];
+            float glow[3];
+            U cityVertices[levels];
+        };
+        vector<Stats> samples;
+    } sun;
+    void setupSun();
+    void releaseSun();
+    bool cacheSunCity(const shadowScene::Grid& grid,DirectX::FXMMATRIX basis);
+    void drawSun();
+    void applySun(bool inspect);
     void resetEffects();
     void beginEffects();
     bool captureEffects(const float* projection,float minZ,float maxZ);
     void prepareEffects();
-    bool writingDiffuse()const{return fx.gi && fx.constants && !fx.prepared && !hud && !useFullScene();}
+    bool writingMaterials()const{return fx.constants && !fx.prepared && !hud && !useFullScene();}
     void bindReflection();
     void drawCoast();
     U depthId=0,sceneId=0,dsvStep=0;
@@ -234,8 +281,8 @@ struct Renderer {
             D3D12_DESCRIPTOR_HEAP_DESC d{type,n,visible?D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE:D3D12_DESCRIPTOR_HEAP_FLAG_NONE};
             DX(dev->CreateDescriptorHeap(&d,IID_PPV_ARGS(&heap)));return dev->GetDescriptorHandleIncrementSize(type);
         };
-        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,filteredRT+1,false);
-        dsvStep=make(dsv,D3D12_DESCRIPTOR_HEAP_TYPE_DSV,2,false);
+        rtvStep=make(rtv,D3D12_DESCRIPTOR_HEAP_TYPE_RTV,visibilityRT+1,false);
+        dsvStep=make(dsv,D3D12_DESCRIPTOR_HEAP_TYPE_DSV,3,false);
         srvStep=make(srv,D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,8192,true);
         sampStep=make(samplers,D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,samplerCount,true);
         D3D12_SHADER_RESOURCE_VIEW_DESC view{};view.Format=rgba;view.ViewDimension=D3D12_SRV_DIMENSION_TEXTURE2D;
@@ -280,7 +327,11 @@ struct Renderer {
         clampSampler.ComparisonFunc=D3D12_COMPARISON_FUNC_ALWAYS;
         clampSampler.MaxLOD=0;clampSampler.ShaderRegister=2;
         clampSampler.ShaderVisibility=D3D12_SHADER_VISIBILITY_PIXEL;
-        D3D12_ROOT_SIGNATURE_DESC rd{9,p,1,&clampSampler,D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
+        D3D12_STATIC_SAMPLER_DESC fixed[]={clampSampler,clampSampler};
+        fixed[1].ShaderRegister=3;
+        fixed[1].Filter=D3D12_FILTER_COMPARISON_MIN_MAG_LINEAR_MIP_POINT;
+        fixed[1].ComparisonFunc=D3D12_COMPARISON_FUNC_LESS_EQUAL;
+        D3D12_ROOT_SIGNATURE_DESC rd{9,p,2,fixed,D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT};
         ComPtr<ID3DBlob> data,err;
         DX(D3D12SerializeRootSignature(&rd,D3D_ROOT_SIGNATURE_VERSION_1,&data,&err));
         DX(dev->CreateRootSignature(0,data->GetBufferPointer(),data->GetBufferSize(),IID_PPV_ARGS(&signature)));
@@ -408,10 +459,13 @@ struct Renderer {
         ID3D12DescriptorHeap* heaps[]={srv.Get(),samplers.Get()};
         list->SetDescriptorHeaps(2,heaps);list->SetGraphicsRootSignature(signature.Get());
         auto z=depthView();
-        D3D12_CPU_DESCRIPTOR_HANDLE targets[3]={target()};
+        D3D12_CPU_DESCRIPTOR_HANDLE targets[4]={target()};
         U count=1;
         if(temporal && !hud)targets[count++]=colorHandle(motionRT);
-        if(writingDiffuse())targets[count++]=colorHandle(diffuseRT);
+        if(writingMaterials()){
+            if(fx.runGI)targets[count++]=colorHandle(diffuseRT);
+            if(sun.eye)targets[count++]=colorHandle(receiverRT);
+        }
         list->OMSetRenderTargets(count,targets,FALSE,&z);
     }
     void begin(bool playing=false){
@@ -433,7 +487,11 @@ struct Renderer {
         for(auto i:arena->ids)freeIds.push_back(i);
         arena->ids.clear();arena->retired.clear();arena->cursor=0;
         DX(arena->commands->Reset());DX(list->Reset(arena->commands.Get(),nullptr));
+        shadowScene::camera=0;sun.constants=0;sun.eye=0;
         beginEffects();
+        // Keep the GI resources across pauses, but leave the 3D menu unlit.
+        fx.runGI=fx.gi && (playing || fx.visualize);
+        shadowScene::active=playing && sun.depth;
         if(smaa.enabled){
             if(!smaa.signature)setupSmaa();
             if(!smaa.edges)createSmaaTargets();
@@ -460,6 +518,18 @@ struct Renderer {
     }
     void finish(const char* capture){
         compose(false);
+        if(sun.mode>1 && sun.constants && fx.prepared)applySun(true);
+        if(sun.depth){
+            sun.actors.clear();
+            if(arena->cursor>sun.peakUpload){
+                sun.peakUpload=arena->cursor;sun.peakFrame=frame;
+            }
+            if(frame<sun.samples.size())sun.samples[frame].upload=arena->cursor;
+            if(!sun.constants && sun.city){
+                arena->retired.push_back(move(sun.city));
+                sun.grid={};sun.sources.clear();sun.ranges.clear();
+            }
+        }
         Resource readback;
         auto* image=back[backId].Get();
         if(capture){
@@ -473,10 +543,10 @@ struct Renderer {
         }else barrier(image,D3D12_RESOURCE_STATE_RENDER_TARGET,D3D12_RESOURCE_STATE_PRESENT);
         if(frame<stampCapacity){
             stamp(1);
-            effectSamples[frame]=fx.prepared?1+2*fx.ao+4*fx.reflection+8*fx.gi:0;
+            effectSamples[frame]=fx.prepared?1+2*fx.ao+4*fx.reflection+8*fx.runGI+(sun.constants?16:0):0;
             U start=stampsPerFrame*frame;
             list->ResolveQueryData(queries.Get(),D3D12_QUERY_TYPE_TIMESTAMP,start,
-                fx.prepared?stampsPerFrame:2,stampBuffer.Get(),8ull*start);
+                fx.prepared?(sun.constants?stampsPerFrame:11):2,stampBuffer.Get(),8ull*start);
             if(memoryStats && !(frame%30)){
                 DXGI_QUERY_VIDEO_MEMORY_INFO info{};
                 if(SUCCEEDED(memoryStats->QueryVideoMemoryInfo(0,DXGI_MEMORY_SEGMENT_GROUP_LOCAL,&info)))
@@ -558,7 +628,10 @@ struct Renderer {
         auto& cached=states[p];if(cached)return cached.Get();
         D3D12_GRAPHICS_PIPELINE_STATE_DESC d{};
         d.pRootSignature=signature.Get();
-        const auto& material=p.diffuse?sceneShaders::diffuseMaterials[p.surface]:sceneShaders::materials[p.surface];
+        using namespace sceneShaders;
+        const auto& material=p.receiver
+            ? (p.diffuse?diffuseReceiverMaterials:receiverMaterials)[p.surface]
+            : (p.diffuse?diffuseMaterials:materials)[p.surface];
         d.VS=material.vs;d.PS=p.aux?material.motion:material.ps;
         D3D12_INPUT_ELEMENT_DESC layout[]={
             {"POSITION",0,DXGI_FORMAT_R32G32B32_FLOAT,0,0},
@@ -597,13 +670,15 @@ struct Renderer {
             aux.SrcBlend=aux.SrcBlendAlpha=D3D12_BLEND_ONE;
             aux.DestBlend=aux.DestBlendAlpha=D3D12_BLEND_INV_SRC_ALPHA;
         }
-        if(p.diffuse){
+        auto extra=[&](DXGI_FORMAT format,B mask){
             U index=d.NumRenderTargets++;
-            d.RTVFormats[index]=rgba;
+            d.RTVFormats[index]=format;
             d.BlendState.IndependentBlendEnable=TRUE;
             auto& source=d.BlendState.RenderTarget[index];
-            source.RenderTargetWriteMask=p.depth && p.write?15:0;
-        }
+            source.RenderTargetWriteMask=p.depth && p.write?mask:0;
+        };
+        if(p.diffuse)extra(rgba,15);
+        if(p.receiver)extra(receiverFormat,3);
         DX(dev->CreateGraphicsPipelineState(&d,IID_PPV_ARGS(&cached)));return cached.Get();
     }
     void shutdown(const string& tag){
@@ -614,13 +689,31 @@ struct Renderer {
             ofstream stats(gameRoot/(tag+"-gpu.csv"));
             stats<<"frame,gpu_ms\n";
             ofstream effects(gameRoot/(tag+"-effects.csv"));
+            ofstream shadows;
+            if(!sun.samples.empty()){
+                shadows.open(gameRoot/(tag+"-sun.csv"));
+                shadows<<"frame,depth_ms,apply_ms,cpu_ms,palms,rebuild,cell_x,cell_y,glow_dx,glow_dy,glow_dz,"
+                         "people,cars,actor_bytes,upload_bytes,near_x,near_y,mid_x,mid_y,near_vertices,mid_vertices,far_vertices,extra_bodies\n";
+                report("Sun peak upload %u of %u bytes at frame %u",sun.peakUpload,uploadBytes,sun.peakFrame);
+            }
             effects<<"frame,linear_ms,gtao_ms,snapshot_ms,terrain_water_ms,gi_gather_ms,gi_filter_ms,gi_resolve_ms\n";
             for(U i=0;i<min(frame,stampCapacity);i++){
                 auto t=stamps+i*stampsPerFrame;
                 auto elapsed=[&](U j){return (t[j+1]-t[j])*1000./frequency;};
                 stats<<i<<","<<elapsed(0)<<"\n";
                 B mask=effectSamples[i];if(!mask)continue;
-                effects<<i<<","<<elapsed(2)<<","<<(mask&2?elapsed(3):0)<<","
+                U aoEnd=4;
+                if(mask&16){
+                    auto& s=sun.samples[i];
+                    shadows<<i<<","<<elapsed(11)<<","<<(t[4]-t[13])*1000./frequency<<","
+                           <<s.cpu<<","<<s.palms<<","<<s.rebuild<<","<<s.cellX[2]<<","<<s.cellY[2]<<","
+                           <<s.glow[0]<<","<<s.glow[1]<<","<<s.glow[2]<<","<<s.people<<","<<s.cars<<","
+                           <<s.actorBytes<<","<<s.upload<<","<<s.cellX[0]<<","<<s.cellY[0]<<","
+                           <<s.cellX[1]<<","<<s.cellY[1]<<","<<s.cityVertices[0]<<","
+                           <<s.cityVertices[1]<<","<<s.cityVertices[2]<<","<<s.extraBodies<<"\n";
+                    aoEnd=13;
+                }
+                effects<<i<<","<<elapsed(2)<<","<<(mask&2?(t[aoEnd]-t[3])*1000./frequency:0)<<","
                        <<(mask&4?elapsed(7):0)<<","<<(mask&4?elapsed(9):0)<<","
                        <<(mask&8?elapsed(4):0)<<","<<(mask&8?elapsed(5):0)<<","<<(mask&8?elapsed(6):0)<<"\n";
             }

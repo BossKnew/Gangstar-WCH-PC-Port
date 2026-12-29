@@ -6,7 +6,7 @@ graphics	Graphics	图形	圖形	그래픽	Графика	Grafikler	Graphismes	Gr
 advanced	Advanced	高级	進階	고급	Дополнительно	Gelişmiş	Avancé	Erweitert	Avanzado	Avanzate	上級設定	Avançado
 xess	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS	XeSS
 reflections	Enhanced Reflections	增强反射	增強反射	반사 효과 향상	Улучшенные отражения	Gelişmiş yansımalar	Reflets améliorés	Bessere Reflexionen	Reflejos mejorados	Riflessi migliorati	映り込みの強調	Reflexos aprimorados
-ambientOcclusion	Ambient Occlusion	环境光遮蔽	環境光遮蔽	앰비언트 오클루전	Фоновое затенение	Çevresel perdeleme	Occlusion ambiante	Umgebungsverdeckung	Oclusión ambiental	Occlusione ambientale	環境光の陰影（AO）	Oclusão ambiental
+enhancedShadows	Enhanced Shadows	增强阴影	增強陰影	그림자 효과 향상	Улучшенные тени	Gelişmiş gölgeler	Ombres améliorées	Bessere Schatten	Sombras mejoradas	Ombre migliorate	影の強調	Sombras aprimoradas
 globalIllumination	Global Illumination	全局光照	全域光照	전역 조명	Глобальное освещение	Küresel aydınlatma	Éclairage global	Globale Beleuchtung	Iluminación global	Illuminazione globale	間接光（SSGI）	Iluminação global
 performance	Performance	性能	效能	성능	Быстродействие	Performans	Performance	Leistung	Rendimiento	Prestazioni	速度優先	Desempenho
 balanced	Balanced	平衡	平衡	균형	Баланс	Dengeli	Équilibré	Ausgewogen	Equilibrado	Bilanciato	バランス	Equilibrado

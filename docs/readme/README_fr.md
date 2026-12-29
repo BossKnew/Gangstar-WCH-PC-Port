@@ -22,7 +22,7 @@
 ## ✨ Points forts
 
 - Jouez jusqu’en **4K à 60 images par seconde** et réglez la distance d’affichage, la densité de la circulation et le nombre de piétons.
-- **Nouveautés de la v2.0.0** — Dans **Options → Avancé**, vous pouvez activer séparément l’éclairage global, l’occlusion ambiante et les reflets améliorés.
+- Dans **Options → Avancé**, vous pouvez activer séparément les ombres améliorées, l’éclairage global et les reflets améliorés.
 - Sur les cartes graphiques compatibles, vous pouvez choisir **XeSS** pour la mise à l’échelle.
 - La version portable inclut les bibliothèques graphiques nécessaires. Vous pouvez jouer sans installer d’outils de développement.
 
@@ -102,8 +102,8 @@ Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage 
 
 Les trois effets fonctionnent aussi bien à la résolution native qu’avec XeSS.
 
-- **Éclairage global (SSGI)** — Simule le rebond de la lumière entre les surfaces proches. Un mur éclairé peut légèrement teinter le trottoir voisin. La teinte s’estompe lorsque le mur sort du champ de la caméra.
-- **Occlusion ambiante (GTAO)** — Ajoute des ombres douces aux pieds des personnages, sous les pneus et dans les angles des murs.
+- **Éclairage global (SSGI)** — Simule le rebond de la lumière entre les surfaces proches. Un mur éclairé peut teinter le trottoir voisin. La teinte s’estompe lorsque le mur sort du champ de la caméra. Avec les ombres améliorées, les surfaces à l’ombre renvoient moins de lumière et la lumière froide du ciel y ressort davantage.
+- **Ombres améliorées** combine les ombres dynamiques des bâtiments, des arbres, des personnages et des véhicules avec les ombres de contact (GTAO) sous les pieds, sous les pneus et dans les angles. Si l’occlusion ambiante était activée, les deux effets sont désormais actifs, ce qui peut solliciter davantage la carte graphique.
 - **Reflets améliorés** — Les reflets du décor sur la carrosserie et les vitres varient selon l’angle de vue. Sur les plans d’eau proches, les ondulations déforment le reflet des objets visibles à l’écran.
 
 <details>

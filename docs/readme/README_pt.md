@@ -22,7 +22,7 @@
 ## ✨ Destaques
 
 - Jogue em resoluções de **até 4K a 60 FPS**. Ajuste a distância de renderização, a densidade do trânsito e a quantidade de pedestres.
-- **Novidades da v2.0.0** — Em **Opções → Avançado**, você pode ativar a iluminação global, a oclusão ambiental e os reflexos aprimorados separadamente.
+- Em **Opções → Avançado**, você pode ativar separadamente as sombras aprimoradas, a iluminação global e os reflexos aprimorados.
 - Em hardware compatível, escolha **XeSS** para o upscaling.
 - A versão portátil já inclui as bibliotecas gráficas necessárias. Você pode jogar sem instalar ferramentas de desenvolvimento.
 
@@ -102,8 +102,8 @@ Com o upscaling ativado, o ajuste de suavização de serrilhado fica bloqueado e
 
 Os três efeitos funcionam tanto na resolução nativa quanto com XeSS.
 
-- **Iluminação global (SSGI)** — Simula a luz que se reflete entre superfícies próximas. Uma parede iluminada pode dar um leve tom à calçada ao lado. Esse tom se dissipa quando a parede sai de cena.
-- **Oclusão ambiental (GTAO)** — Adiciona sombras suaves aos pés dos personagens, sob os pneus e nos cantos das paredes.
+- **Iluminação global (SSGI)** — Simula a luz que se reflete entre superfícies próximas. Uma parede iluminada pode dar um toque de cor à calçada ao lado. Esse tom se dissipa quando a parede sai de cena. Com as sombras aprimoradas, as superfícies na sombra refletem menos luz e a luz azulada do céu fica mais perceptível nessas áreas.
+- **Sombras aprimoradas** combina as sombras dinâmicas de prédios, árvores, personagens e veículos com as sombras de contato (GTAO) sob os pés, sob os pneus e nos cantos. Se a oclusão ambiental já estava ativada, os dois efeitos passam a funcionar juntos e podem aumentar a carga da GPU.
 - **Reflexos aprimorados** — Os reflexos do ambiente na pintura e nos vidros dos carros mudam com o ângulo da câmera. Na água próxima, as ondulações distorcem os reflexos dos objetos visíveis na tela.
 
 <details>
