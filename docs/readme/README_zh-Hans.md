@@ -6,7 +6,7 @@
 
 **在 Windows 上用键盘和鼠标重温这款经典游戏。**
 
-[![PC 版本信息](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC 版本信息](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![平台 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![许可证 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 安装
 
 1. 从 [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) 下载 Windows x64 版 ZIP 压缩包，将全部文件解压到有写入权限的文件夹。请将 `libxess.dll` 和 `GangstarWCH.exe` 放在同一目录下。
-2. 将未经修改的 APK 放入 `GameFiles`。文件名不限，请确保该目录下只有一个 APK。
-3. 将配套数据包解压到 `GameFiles\Data` 或其中任意一级子文件夹。游戏会自动查找数据文件，可以保留 `GameFiles\Data\gameloft\games\gangstar` 或 `GameFiles\Data\Gangstar-OBB` 等原有目录结构。
+2. 将包含原版 `lib/armeabi/libsanangeles.so` 的 3.1.2 APK 放入 `GameFiles` 内任意位置（文件名、子目录及是否重签名/重新打包均不限）。
+3. 将配套数据包解压后放入 `GameFiles` 内任意位置。游戏会自动查找数据文件，支持任意层级的嵌套目录和非英文目录，例如 `GameFiles\gameloft\games\gangstar` 或 `GameFiles\数据包\Gangstar-OBB`。
 4. 双击 `GangstarWCH.exe` 启动游戏。每次启动都要读取 APK 和解压后的数据，请勿移动这些文件。
 
 <details>
 <summary>校验游戏文件</summary>
 
-在游戏目录下运行 `.\GangstarWCH.exe --verify-files` 即可校验 APK，并为菜单和语言文件建立缓存，无需启动游戏。
+在游戏目录下运行 `.\GangstarWCH.exe --verify-files` 即可校验 APK 中的核心库，并为菜单和语言文件建立缓存，无需启动游戏。
 
-**适用 APK 的 SHA-256** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**适用 `lib/armeabi/libsanangeles.so` 的 SHA-256** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@
 | --- | --- |
 | 显示 | 720p、1080p、**1440p**、2160p · 30 或 **60 FPS** · **窗口模式** · **垂直同步关闭** |
 | 图形 | **SMAA 高** · **16× 各向异性过滤** · **6× 绘制距离** · **2× 车辆和行人密度** |
-| 高级 | XeSS **关闭** / 质量（1.5×）/ 平衡（1.7×）/ 性能（2×） · 三项画面效果默认**关闭** |
+| 高级 | XeSS **关闭** / 质量（1.5×）/ 平衡（1.7×）/ 性能（2×） · 三项画面效果默认**开启** |
 
 启用超分辨率后，抗锯齿设置将无法更改，游戏界面仍按输出分辨率显示。
 

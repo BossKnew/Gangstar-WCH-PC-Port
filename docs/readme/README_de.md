@@ -6,7 +6,7 @@
 
 **Spiele den Klassiker unter Windows mit Maus und Tastatur.**
 
-[![PC-Version](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC-Version](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![Plattform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Lizenz – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 Installation
 
 1. Lade unter [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) die ZIP-Datei für Windows x64 herunter und entpacke sie in einen Ordner, in dem du Schreibrechte hast. Lass `libxess.dll` im selben Ordner wie `GangstarWCH.exe`.
-2. Lege genau eine unveränderte APK in `GameFiles` ab. Der Dateiname ist beliebig.
-3. Entpacke das Datenpaket in den Ordner `GameFiles\Data` oder in einen seiner Unterordner. Das Spiel findet die Dateien automatisch. Deshalb kannst du die ursprüngliche Ordnerstruktur wie etwa `GameFiles\Data\gameloft\games\gangstar` beibehalten.
+2. Lege eine 3.1.2-APK irgendwo in `GameFiles` ab. Dateiname und Unterordner sind beliebig, solange sie die originale `lib/armeabi/libsanangeles.so` enthält (neu signierte oder neu gepackte APKs funktionieren ebenfalls).
+3. Entpacke das Datenpaket irgendwo in `GameFiles`. Das Spiel findet die Dateien automatisch, auch in verschachtelten oder nicht-englischen Ordnern wie `GameFiles\gameloft\games\gangstar` oder `GameFiles\Data\Gangstar-OBB`.
 4. Starte `GangstarWCH.exe`. Lass die APK und die entpackten Dateien an ihrem Platz. Das Spiel braucht sie bei jedem Start.
 
 <details>
 <summary>Spieldateien prüfen</summary>
 
-Mit `.\GangstarWCH.exe --verify-files` kannst du im Spielordner die APK prüfen und die Menü- und Sprachdateien zwischenspeichern, ohne das Spiel zu starten.
+Mit `.\GangstarWCH.exe --verify-files` kannst du im Spielordner die Kernbibliothek in der APK prüfen und die Menü- und Sprachdateien zwischenspeichern, ohne das Spiel zu starten.
 
-**SHA-256 der unterstützten APK** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**SHA-256 der unterstützten `lib/armeabi/libsanangeles.so`** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@ Schließe das Fenster, um das Spiel zu beenden.
 | --- | --- |
 | Anzeige | 720p, 1080p, **1440p**, 2160p · 30 oder **60 FPS** · **Fenstermodus** · **VSync aus** |
 | Grafik | **SMAA hoch** · **16× anisotrope Filterung** · **6-fache Sichtweite** · **doppelte Verkehrs- und Fußgängerdichte** |
-| Erweitert | XeSS **Aus** / Qualität (1,5×) / Ausgewogen (1,7×) / Leistung (2×) · Alle drei Effekte **aus** |
+| Erweitert | XeSS **Aus** / Qualität (1,5×) / Ausgewogen (1,7×) / Leistung (2×) · Alle drei Effekte **ein** |
 
 Bei aktiviertem Upscaling lässt sich die Kantenglättung nicht ändern. Das HUD wird weiterhin in der Ausgabeauflösung angezeigt.
 

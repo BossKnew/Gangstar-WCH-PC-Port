@@ -1,11 +1,10 @@
 """Build the Windows resources and instructions for rebuilding local assets."""
 from hashlib import sha256
 from struct import pack, unpack_from
-import zipfile
 import zlib
 
 from game_inputs import (LIBRARY, MENU, PACKS, PC_VERSION, REQUIRED_DATA, ROOT, STOCK,
-                         active_packs, apk_member, apk_path, data_pack)
+                         active_packs, apk_member, data_pack)
 from pc_menu import build_menu, write_labels
 
 LITERAL = 0xffffffff
@@ -185,15 +184,7 @@ END
 def main():
     out = ROOT / 'build'
     write_labels(out)
-    # The input digest binds the offsets to this exact, checked APK.
-    apk = apk_path()
-    raw = apk.read_bytes()
-    with zipfile.ZipFile(apk) as archive:
-        entry = archive.getinfo(LIBRARY)
-        pos = entry.header_offset
-        start = pos + 30 + sum(unpack_from('<HH', raw, pos+26))
-        if entry.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
-            raise SystemExit('Unsupported APK compression')
+    library = apk_member(LIBRARY)
     data = data_pack().menu
     packs = active_packs()
     with (out/'runtime_plan.h').open('w', encoding='ascii') as h, (out/'runtime.bin').open('wb') as blob:
@@ -204,11 +195,11 @@ def main():
         for language in PACKS:
             print(f'    {{"{language.region}", "{language.extension}"}},', file=h)
         print('};', file=h)
-        print(f'constexpr unsigned apkSize={len(raw)}, libOffset={start}, packedSize={entry.compress_size}, '
-              f'libSize={entry.file_size}, compression={entry.compress_type};', file=h)
+        print(f'constexpr const char* libraryPath="{LIBRARY}";', file=h)
+        print(f'constexpr unsigned libSize={len(library)};', file=h)
         print(f'constexpr unsigned menuSize={len(data)}, streamSize={len(zlib.decompress(data[8:]))};', file=h)
         print('constexpr const char* requiredData[]={' + ','.join(f'"{name}"' for name in REQUIRED_DATA) + '};', file=h)
-        for key, content in (('apkHash', raw), ('menuHash', data)):
+        for key, content in (('libHash', library), ('menuHash', data)):
             print(f'constexpr unsigned char {key}[]={{' + ','.join(map(str, sha256(content).digest())) + '};', file=h)
         print('constexpr Plan plans[]={', file=h)
         def add(source, dest, delta):

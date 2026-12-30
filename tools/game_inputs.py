@@ -10,7 +10,7 @@ from typing import NamedTuple
 
 ROOT = Path(__file__).resolve().parents[1]
 # PC build number. The Android data and APK still target version 3.1.2.
-PC_VERSION = '2.1.0'
+PC_VERSION = '2.1.1'
 ANDROID = ROOT / 'GameFiles'
 if not ANDROID.is_dir():
     ANDROID = ROOT.parent / 'GangstarWCH-Android'
@@ -21,23 +21,13 @@ MENU_SHA256 = 'da8e015f008575d962482d02c49caa27bfb11b8d00a61ea917e8b8752f3cc604'
 REQUIRED_DATA = ('font01.ttf', 'font02.ttf', 'menu.english', 'global.english', 'intro.mp4')
 
 
-def apk_path():
-    files = [p for p in ANDROID.glob('*.apk') if p.is_file()]
-    if len(files) != 1:
-        raise SystemExit(f'Place exactly one 3.1.2 APK in {ANDROID} (found {len(files)}).')
-    return files[0]
-
-
-def apk_member(name):
-    apk = apk_path()
-    try:
-        with zipfile.ZipFile(apk) as archive:
-            data = archive.read(name)
-    except (zipfile.BadZipFile, KeyError, OSError) as error:
-        raise SystemExit(f'Cannot read {name} from {apk.name}. Check your 3.1.2 APK.') from error
-    if name == LIBRARY and hashlib.sha256(data).hexdigest() != LIBRARY_SHA256:
-        raise SystemExit('Unsupported libsanangeles.so. Use the original 3.1.2 armeabi build.')
-    return data
+def _extended_path(folder):
+    if os.name == 'nt':
+        name = str(folder)
+        if not name.startswith('\\\\?\\'):
+            name = os.path.normpath(os.path.abspath(name))
+            return Path('\\\\?\\UNC\\' + name[2:] if name.startswith('\\\\') else '\\\\?\\' + name)
+    return Path(folder)
 
 
 def _subfolders(parent):
@@ -61,18 +51,100 @@ def _subfolders(parent):
     return sorted(children, key=lambda path: path.name)
 
 
-def _data_folders(folder):
+def _walk_dirs(folder, *, prefer_data=False, max_depth=64):
     # Match the host's breadth-first search, including on Windows with MAX_PATH enabled.
-    if os.name == 'nt' and not str(folder).startswith('\\\\?\\'):
-        name = str(folder.absolute())
-        folder = Path('\\\\?\\UNC\\' + name[2:] if name.startswith('\\\\') else '\\\\?\\' + name)
-    pending = deque([folder / 'Data'])
+    root = _extended_path(folder)
+    skip_data = False
+    if prefer_data:
+        data = root / 'Data'
+        if data.is_dir():
+            skip_data = True
+            pending = deque([(data, 0)])
+            while pending:
+                path, depth = pending.popleft()
+                yield path
+                if depth < max_depth:
+                    pending.extend((child, depth + 1) for child in _subfolders(path))
+    pending = deque([(root, 0)])
     while pending:
-        path = pending.popleft()
+        path, depth = pending.popleft()
         yield path
-        pending.extend(_subfolders(path))
-    # Preserve the old single-folder layout beside the APK.
-    yield from (path for path in _subfolders(folder) if path.name.lower() != 'data')
+        if depth >= max_depth:
+            continue
+        for child in _subfolders(path):
+            if depth == 0 and skip_data and child.name.lower() == 'data':
+                continue
+            pending.append((child, depth + 1))
+
+
+def _zip_entry(archive, name):
+    try:
+        return archive.getinfo(name)
+    except KeyError:
+        wanted = name.replace('\\', '/').lower()
+        for info in archive.infolist():
+            if info.filename.replace('\\', '/').lower() == wanted:
+                return info
+    return None
+
+
+def find_apk(folder):
+    saw_apk = False
+    saw_library = False
+    for directory in _walk_dirs(folder, prefer_data=False):
+        files = []
+        try:
+            with os.scandir(directory) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_file(follow_symlinks=False) and entry.name.lower().endswith('.apk'):
+                            files.append(Path(entry.path))
+                    except OSError:
+                        continue
+        except OSError:
+            continue
+        for apk in sorted(files, key=lambda path: path.name):
+            saw_apk = True
+            try:
+                with zipfile.ZipFile(apk) as archive:
+                    info = _zip_entry(archive, LIBRARY)
+                    if info is None:
+                        continue
+                    saw_library = True
+                    data = archive.read(info)
+            except (zipfile.BadZipFile, KeyError, OSError, RuntimeError):
+                continue
+            if hashlib.sha256(data).hexdigest() == LIBRARY_SHA256:
+                return apk
+    if not saw_apk:
+        raise SystemExit(f'Missing APK. Put a 3.1.2 APK in {folder}.')
+    if saw_library:
+        raise SystemExit('Unsupported libsanangeles.so. Use a 3.1.2 APK with the original armeabi core library.')
+    raise SystemExit(f'Unsupported APK. Could not find {LIBRARY} in the APK inside {folder}.')
+
+
+@cache
+def apk_path():
+    return find_apk(ANDROID)
+
+
+def apk_member(name):
+    apk = apk_path()
+    try:
+        with zipfile.ZipFile(apk) as archive:
+            info = _zip_entry(archive, name)
+            if info is None:
+                raise KeyError(name)
+            data = archive.read(info)
+    except (zipfile.BadZipFile, KeyError, OSError, RuntimeError) as error:
+        raise SystemExit(f'Cannot read {name} from {apk.name}. Check your 3.1.2 APK.') from error
+    if name == LIBRARY and hashlib.sha256(data).hexdigest() != LIBRARY_SHA256:
+        raise SystemExit('Unsupported libsanangeles.so. Use the original 3.1.2 armeabi build.')
+    return data
+
+
+def _data_folders(folder):
+    return _walk_dirs(folder, prefer_data=True)
 
 
 class DataPack(NamedTuple):
@@ -84,6 +156,7 @@ def find_data(folder):
     """Select one matching pack without mixing files from different directories."""
     missing = None
     wrong_version = False
+    fallback = None
     for directory in _data_folders(folder):
         try:
             menu = directory / MENU
@@ -98,15 +171,20 @@ def find_data(folder):
                 wrong_version = True
                 continue
             raw = menu.read_bytes()
-            if hashlib.sha256(raw).hexdigest() == MENU_SHA256:
+            if hashlib.sha256(raw).hexdigest() != MENU_SHA256:
+                wrong_version = True
+                continue
+            if (directory / 'allscripts.gmap').is_file():
                 return DataPack(directory, raw)
-            wrong_version = True
+            if fallback is None:
+                fallback = DataPack(directory, raw)
         except OSError:
             continue
+    if fallback is not None:
+        return fallback
     if wrong_version:
         raise SystemExit(f'Unsupported {MENU}. Use the original 3.1.2 data pack.')
-    raise SystemExit(f'Missing {missing or MENU}. Extract the complete 3.1.2 data pack into '
-                     f'{folder / "Data"} or any subfolder.')
+    raise SystemExit(f'Missing {missing or MENU}. Extract the complete 3.1.2 data pack into {folder}.')
 
 
 @cache

@@ -39,7 +39,7 @@ static vector<U> resolutions=rows[resolution].choices;
 static U preferredWidth=2560,width=preferredWidth,cap=defaultFps;
 static bool verticalSync=false,borderless=false,smaa=true;
 // These can change without rebuilding the swap chain or restarting SR.
-static bool reflect=false,shadows=false,ssgi=false;
+static bool reflect=true,shadows=true,ssgi=true;
 static U height(){return width*9/16;}
 // Keep the saved preference when a smaller monitor temporarily limits output.
 static void setMonitorSize(U screenWidth,U screenHeight){
@@ -143,8 +143,9 @@ static void load(const set<Setting>& overrides){
             // Reject malformed numeric prefixes such as "1x". Do not
             // rewrite a missing or invalid preference on launch.
             wchar_t raw[4]{};
-            GetPrivateProfileStringW(L"PC",row.key,L"0",raw,4,config.c_str());
-            setValue(item,wstring_view(raw)==L"1",false);
+            GetPrivateProfileStringW(L"PC",row.key,L"1",raw,4,config.c_str());
+            if(wstring_view(raw)==L"0" || wstring_view(raw)==L"1")
+                setValue(item,wstring_view(raw)==L"1",false);
             continue;
         }
         U v=GetPrivateProfileIntW(L"PC",row.key,-1,config.c_str());

@@ -93,7 +93,7 @@ def preferences(work, out):
             raw += 'AmbientOcclusion=' + value + '\n'
         ini.write_bytes(raw.encode('ascii'))
         log = run(tag, profile)
-        enabled = int(value == '1')
+        enabled = int(value != '0')
         check(f'GTAO={enabled} reflections=0 SSGI=1 size=1280x720 sun={enabled}' in log, tag)
         check(('Sun depth ' in log) == bool(enabled) and ('Sun city ' in log) == bool(enabled), tag)
         check(ini.read_bytes() == raw.encode('ascii'), 'launch rewrote ' + case)
@@ -103,7 +103,7 @@ def preferences(work, out):
     profile.mkdir(parents=True)
     ini = profile / 'pc-settings.ini'
     ini.write_text('[PC]\nWidth=1280\nGlobalIllumination=1\nEnhancedReflections=0\n', encoding='ascii')
-    for state in (1, 0):
+    for state in (0, 1):
         log = run(f'main-{state}', profile, toggle=True)
         check(f'PC option AmbientOcclusion={state}' in log, 'main menu did not persist the switch')
         saved = ConfigParser()
@@ -113,7 +113,7 @@ def preferences(work, out):
         log = run(f'restart-{state}', profile)
         check(f'GTAO={state} reflections=0 SSGI=1 size=1280x720 sun={state}' in log, 'lost setting')
         check(('Sun city ' in log) == bool(state), 'wrong pass after restart')
-    return dict(legacy=configured, restarted=[1, 0])
+    return dict(legacy=configured, restarted=[0, 1])
 
 
 def main():

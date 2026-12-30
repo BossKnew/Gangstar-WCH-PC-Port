@@ -6,7 +6,7 @@
 
 **Redécouvrez ce grand classique sous Windows, au clavier et à la souris.**
 
-[![Version PC](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![Version PC](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![Plateforme – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![Licence – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 Installation
 
 1. Téléchargez l’archive ZIP pour Windows x64 depuis la page [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases). Décompressez-la dans un dossier dans lequel vous pouvez écrire. Laissez `libxess.dll` dans le même dossier que `GangstarWCH.exe`.
-2. Placez un seul fichier APK non modifié dans `GameFiles`. Son nom n’a pas d’importance.
-3. Décompressez les données de la version 3.1.2 dans `GameFiles\Data` ou dans n’importe lequel de ses sous-dossiers. Le jeu détecte automatiquement les fichiers. Vous pouvez donc conserver une arborescence comme `GameFiles\Data\gameloft\games\gangstar`.
+2. Placez un fichier APK 3.1.2 n’importe où dans `GameFiles`. Son nom et son sous-dossier n’ont pas d’importance, tant qu’il contient la bibliothèque d’origine `lib/armeabi/libsanangeles.so` (les APK resignés ou reconditionnés fonctionnent aussi).
+3. Décompressez les données de la version 3.1.2 n’importe où dans `GameFiles`. Le jeu détecte automatiquement les fichiers, y compris dans des dossiers imbriqués ou dont le nom n’est pas en anglais, comme `GameFiles\gameloft\games\gangstar` ou `GameFiles\Data\Gangstar-OBB`.
 4. Lancez `GangstarWCH.exe`. Laissez l’APK et les données à leur emplacement, car le jeu les lit à chaque démarrage.
 
 <details>
 <summary>Vérifier les fichiers du jeu</summary>
 
-Dans le dossier du jeu, exécutez `.\GangstarWCH.exe --verify-files` pour vérifier l’APK et mettre en cache les fichiers des menus et des langues sans lancer le jeu.
+Dans le dossier du jeu, exécutez `.\GangstarWCH.exe --verify-files` pour vérifier la bibliothèque principale de l’APK et mettre en cache les fichiers des menus et des langues sans lancer le jeu.
 
-**Empreinte SHA-256 de l’APK compatible** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**Empreinte SHA-256 de `lib/armeabi/libsanangeles.so` compatible** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@ Pour quitter le jeu, fermez la fenêtre.
 | --- | --- |
 | Affichage | 720p, 1080p, **1440p**, 2160p · 30 ou **60 i/s** · **Mode fenêtré** · **Synchronisation verticale désactivée** |
 | Graphismes | **SMAA élevé** · **Filtrage anisotrope 16×** · **Distance d’affichage 6×** · **Densité du trafic et des piétons 2×** |
-| Avancé | XeSS **Désactivé** / Qualité (1,5×) / Équilibré (1,7×) / Performance (2×) · Les trois effets **désactivés** |
+| Avancé | XeSS **Désactivé** / Qualité (1,5×) / Équilibré (1,7×) / Performance (2×) · Les trois effets **activés** |
 
 Lorsque la mise à l’échelle est activée, le réglage de l’anticrénelage est verrouillé et l’interface reste affichée à la résolution de sortie.
 

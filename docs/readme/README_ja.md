@@ -6,7 +6,7 @@
 
 **Windows でよみがえるあの名作を、マウスとキーボードで楽しもう。**
 
-[![PC 版のバージョン](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC 版のバージョン](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![対応環境 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![ライセンス – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 インストール
 
 1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) から Windows x64 用の ZIP をダウンロードし、書き込み可能なフォルダーに展開します。`libxess.dll` は `GangstarWCH.exe` と同じ場所に置いてください。
-2. 改変していない APK ファイルを 1 つだけ `GameFiles` に入れます。ファイル名は自由に変更できます。
-3. 同じバージョンのデータパックを `GameFiles\Data` またはその配下のサブフォルダーに展開します。ゲームが自動的にファイルを検出するため、`GameFiles\Data\gameloft\games\gangstar` などのフォルダー構成をそのまま使えます。
+2. 3.1.2 の APK ファイルを `GameFiles` 内の任意の場所に置きます。元の `lib/armeabi/libsanangeles.so` が含まれていれば、ファイル名やサブフォルダー、再署名・再パッケージの有無は問いません。
+3. 同じバージョンのデータパックを `GameFiles` 内の任意の場所に展開します。階層が深いフォルダーや英語以外の名前のフォルダーを含め、ゲームが自動的に検出します（例：`GameFiles\gameloft\games\gangstar`、`GameFiles\Data\Gangstar-OBB`）。
 4. `GangstarWCH.exe` を実行します。起動するたびに APK と展開したデータを読み込むので、どちらも移動させないでください。
 
 <details>
 <summary>ゲームファイルの確認方法</summary>
 
-ゲームのフォルダーで `.\GangstarWCH.exe --verify-files` を実行すると、ゲームを起動せずに APK を検証し、メニューファイルと言語ファイルをキャッシュできます。
+ゲームのフォルダーで `.\GangstarWCH.exe --verify-files` を実行すると、ゲームを起動せずに APK 内のコアライブラリを検証し、メニューファイルと言語ファイルをキャッシュできます。
 
-**対応 APK の SHA-256** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**対応 `lib/armeabi/libsanangeles.so` の SHA-256** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@
 | --- | --- |
 | 画面 | 720p、1080p、**1440p**、2160p · 30 または **60 FPS** · **ウィンドウ表示** · **垂直同期オフ** |
 | グラフィック | **SMAA 高** · **異方性フィルタリング 16 倍** · **描画距離 6 倍** · **車両と歩行者の密度 2 倍** |
-| 上級設定 | XeSS **オフ** / 画質優先（1.5×） / バランス（1.7×） / 速度優先（2×） · 3 つの効果はすべて **オフ** |
+| 上級設定 | XeSS **オフ** / 画質優先（1.5×） / バランス（1.7×） / 速度優先（2×） · 3 つの効果はすべて **オン** |
 
 アップスケーリングを有効にすると、アンチエイリアスの設定は変更できなくなります。HUD は引き続き出力解像度で表示されます。
 

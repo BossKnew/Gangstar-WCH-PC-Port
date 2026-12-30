@@ -6,7 +6,7 @@
 
 **Play this classic on Windows with a mouse and keyboard.**
 
-[![PC version](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC version](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![Platform – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![License – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 Installation
 
 1. Download the Windows x64 ZIP file from [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) and extract it to a folder you can write to. Keep `libxess.dll` in the same folder as `GangstarWCH.exe`.
-2. Place exactly one unmodified APK in `GameFiles`. The filename doesn’t matter.
-3. Extract the game data to `GameFiles\Data` or any of its subfolders. The game finds the files automatically, so you can keep the original folder structure, such as `GameFiles\Data\gameloft\games\gangstar`.
+2. Place a 3.1.2 APK anywhere in `GameFiles`. Any filename or subfolder works as long as it contains the original `lib/armeabi/libsanangeles.so` (re-signed or repacked APKs are fine).
+3. Extract the game data anywhere inside `GameFiles`. The game finds the files automatically, including in nested or non-English folders such as `GameFiles\gameloft\games\gangstar` or `GameFiles\Data\Gangstar-OBB`.
 4. Run `GangstarWCH.exe`. Leave the APK and extracted files in place. The game needs them each time it starts.
 
 <details>
 <summary>Verify your game files</summary>
 
-In the game folder, run `.\GangstarWCH.exe --verify-files` to verify the APK and cache the menu and language files without starting the game.
+In the game folder, run `.\GangstarWCH.exe --verify-files` to verify the core library in the APK and cache the menu and language files without starting the game.
 
-**Supported APK SHA-256** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**Supported `lib/armeabi/libsanangeles.so` SHA-256** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@ Close the window to quit.
 | --- | --- |
 | Display | 720p, 1080p, **1440p**, 2160p · 30 or **60 FPS** · **Windowed** · **VSync off** |
 | Graphics | **SMAA High** · **16× AF** · **6× draw distance** · **2× traffic and pedestrian density** |
-| Advanced | XeSS **OFF** / Quality (1.5×) / Balanced (1.7×) / Performance (2×) · All three effects **off** |
+| Advanced | XeSS **OFF** / Quality (1.5×) / Balanced (1.7×) / Performance (2×) · All three effects **on** |
 
 When upscaling is on, the anti-aliasing setting is locked and the HUD stays at the output resolution.
 

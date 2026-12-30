@@ -9,20 +9,21 @@ Getting started
 
 1. Extract the entire ZIP into a writable folder on Windows 10/11 x64.
    Keep libxess.dll beside GangstarWCH.exe. Use a Direct3D 12 capable GPU.
-2. Put one unmodified 3.1.2 APK in GameFiles. The filename does not matter.
-3. Copy the extracted 3.1.2 data pack into GameFiles\Data or any subfolder.
-   Keep the files together. The game finds the folder automatically, even
-   if the pack contains several layers of folders.
+2. Put a 3.1.2 APK anywhere inside GameFiles. Any filename or subfolder works
+   as long as it contains the original lib/armeabi/libsanangeles.so.
+3. Copy the extracted 3.1.2 data pack anywhere inside GameFiles. Keep the
+   files together. The game finds the folder automatically, including inside
+   nested or non-English folders.
 4. Run GangstarWCH.exe. Keep both inputs in place for every launch.
 
     GangstarWCH.exe
     GameFiles\your-copy.apk
-    GameFiles\Data\gameloft\games\gangstar\newmenu_mahesh123.swf
-    GameFiles\Data\gameloft\games\gangstar\intro.mp4
-    GameFiles\Data\gameloft\games\gangstar\...remaining files...
+    GameFiles\gameloft\games\gangstar\newmenu_mahesh123.swf
+    GameFiles\gameloft\games\gangstar\intro.mp4
+    GameFiles\gameloft\games\gangstar\...remaining files...
 
-Supported APK SHA-256
-{APK_SHA256}
+Supported lib/armeabi/libsanangeles.so SHA-256
+{LIBRARY_SHA256}
 
 English is the default. Under Options > General, go left from English to
 select Türkçe, Русский, 한국어, 繁體中文 or 简体中文, in that order. Click OK.
@@ -41,9 +42,9 @@ Türkçe göründüğünde OK düğmesine tıklayın. Güncellemeden önce userd
 
 简体中文 / 繁體中文
 
-把整个 ZIP 解压到可写目录。将原版 3.1.2 APK 放进 GameFiles，配套数据包解压后
-整包放进 GameFiles\Data 或其任意层级的子目录。游戏会自动识别数据目录，
-可以保留 gameloft\games\gangstar 或 Gangstar-OBB 等文件夹。
+把整个 ZIP 解压到可写目录。将包含原版 lib/armeabi/libsanangeles.so 的 3.1.2 APK
+和解压后的配套数据包放进 GameFiles 即可（文件名不限，支持任意层级的嵌套目录和非英文目录）。
+游戏会自动识别 APK 和数据目录，可以保留 gameloft\games\gangstar 或中文文件夹等目录结构。
 双击 GangstarWCH.exe。打开 Options > General，从 English 向左四次选择繁體中文，
 向左五次选择简体中文，点击 OK 确认。无需另装字体或汉化包。
 存档与设置保存在程序旁的 userdata。升级前请备份整个 userdata 文件夹。
@@ -67,7 +68,8 @@ button to unlock.
 
 Options > Display controls resolution, VSync, fullscreen and the 30/60 FPS cap.
 Graphics controls SMAA, anisotropic filtering, draw distance and NPC density.
-All four Advanced settings start off and are saved separately.
+XeSS starts off, while Enhanced Reflections, Enhanced Shadows, and Global
+Illumination start on. All four Advanced settings are saved separately.
 On supported hardware, XeSS cycles through OFF, Quality (1.5x), Balanced
 (1.7x) and Performance (2x). The HUD stays at the output resolution.
 Enhanced Reflections adds environment reflections to vehicles and screen-space

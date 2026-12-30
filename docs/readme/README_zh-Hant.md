@@ -6,7 +6,7 @@
 
 **在 Windows 上用滑鼠和鍵盤重溫這款經典遊戲。**
 
-[![PC 版本資訊](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC 版本資訊](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![平台 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![授權條款 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 安裝
 
 1. 從 [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases) 下載 Windows x64 版 ZIP 壓縮檔，將所有檔案解壓縮到有寫入權限的資料夾。請將 `libxess.dll` 和 `GangstarWCH.exe` 放在同一個資料夾中。
-2. 在 `GameFiles` 中只放一個未經修改的 APK 檔，檔名不限。
-3. 將遊戲資料檔解壓縮至 `GameFiles\Data` 或其下的任一子資料夾。遊戲會自動尋找檔案，因此可以保留 `GameFiles\Data\gameloft\games\gangstar` 等原有的資料夾結構。
+2. 將包含原版 `lib/armeabi/libsanangeles.so` 的 3.1.2 APK 放入 `GameFiles` 內任意位置（檔名、子資料夾及是否重新簽章或重新打包皆不限）。
+3. 將遊戲資料檔解壓縮後放入 `GameFiles` 內任意位置。遊戲會自動尋找資料檔，支援任意層級的巢狀資料夾和非英文資料夾，例如 `GameFiles\gameloft\games\gangstar` 或 `GameFiles\資料包\Gangstar-OBB`。
 4. 執行 `GangstarWCH.exe`。每次啟動遊戲都會讀取 APK 和解壓縮後的檔案，請勿移動這些檔案。
 
 <details>
 <summary>驗證遊戲檔案</summary>
 
-在遊戲資料夾中執行 `.\GangstarWCH.exe --verify-files`，即可驗證 APK 並建立選單和語言檔案的快取，無須啟動遊戲。
+在遊戲資料夾中執行 `.\GangstarWCH.exe --verify-files`，即可驗證 APK 中的核心程式庫，並建立選單和語言檔案的快取，無須啟動遊戲。
 
-**適用 APK 的 SHA-256 雜湊值** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**適用 `lib/armeabi/libsanangeles.so` 的 SHA-256 雜湊值** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@
 | --- | --- |
 | 顯示 | 720p、1080p、**1440p**、2160p · 30 或 **60 FPS** · **視窗模式** · **關閉垂直同步** |
 | 圖形 | **SMAA 高** · **非等向性過濾 16×** · **繪製距離 6×** · **NPC 密度（車輛與行人）2×** |
-| 進階 | XeSS **關閉** / 品質（1.5×）/ 平衡（1.7×）/ 效能（2×） · 三項畫面效果預設為**關閉** |
+| 進階 | XeSS **關閉** / 品質（1.5×）/ 平衡（1.7×）/ 效能（2×） · 三項畫面效果預設為**開啟** |
 
 開啟超解析度後，便無法調整反鋸齒設定，遊戲介面仍會以輸出解析度顯示。
 

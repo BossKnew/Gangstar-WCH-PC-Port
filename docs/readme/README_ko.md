@@ -6,7 +6,7 @@
 
 **Windows에서 마우스와 키보드로 추억의 명작을 즐겨 보세요.**
 
-[![PC 버전](https://img.shields.io/badge/release-v2.1.0-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.0)
+[![PC 버전](https://img.shields.io/badge/release-v2.1.1-4de7ca?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases/tag/v2.1.1)
 [![플랫폼 – Windows x64](https://img.shields.io/badge/platform-Windows%20x64-8cc8eb?style=for-the-badge&labelColor=313f53)](#requirements)
 [![라이선스 – MIT](https://img.shields.io/badge/license-MIT-fa99eb?style=for-the-badge&labelColor=313f53)](https://github.com/BossKnew/Gangstar-WCH-PC-Port/blob/main/LICENSE)
 
@@ -38,16 +38,16 @@
 ## 📦 설치
 
 1. [Releases](https://github.com/BossKnew/Gangstar-WCH-PC-Port/releases)에서 Windows x64용 ZIP 파일을 다운로드한 후 쓰기 권한이 있는 폴더에 압축을 푸세요. `libxess.dll`은 `GangstarWCH.exe`와 같은 폴더에 두세요.
-2. `GameFiles` 폴더에 원본 APK 파일을 하나만 넣으세요. 파일 이름은 무엇이든 상관없습니다.
-3. `GameFiles\Data` 폴더나 그 안의 하위 폴더에 데이터 팩의 압축을 푸세요. 게임이 파일을 자동으로 찾으므로 `GameFiles\Data\gameloft\games\gangstar` 같은 기존 폴더 구조를 그대로 사용해도 됩니다.
+2. 3.1.2 APK 파일을 `GameFiles` 폴더 안의 원하는 위치에 넣으세요. 원본 `lib/armeabi/libsanangeles.so`만 들어 있다면 파일 이름, 하위 폴더, 재서명 또는 재패키징 여부는 상관없습니다.
+3. 데이터 팩의 압축을 풀어 `GameFiles` 폴더 안의 원하는 위치에 넣으세요. 중첩된 폴더나 영문이 아닌 이름의 폴더에서도 게임이 파일을 자동으로 찾습니다(예: `GameFiles\gameloft\games\gangstar`, `GameFiles\Data\Gangstar-OBB`).
 4. `GangstarWCH.exe`를 실행하세요. 게임을 시작할 때마다 APK와 압축을 푼 파일이 필요하므로 그대로 두세요.
 
 <details>
 <summary>게임 파일 확인</summary>
 
-게임 폴더에서 `.\GangstarWCH.exe --verify-files`를 실행하면 게임을 시작하지 않고도 APK를 검사하고 메뉴 및 언어 파일을 캐시에 저장할 수 있습니다.
+게임 폴더에서 `.\GangstarWCH.exe --verify-files`를 실행하면 게임을 시작하지 않고도 APK 안의 핵심 라이브러리를 검사하고 메뉴 및 언어 파일을 캐시에 저장할 수 있습니다.
 
-**지원되는 APK의 SHA-256** `163054b339abdb685ce43c2f71cf5b6c6a4898fa7bb40761f595b3bd4e55fa78`
+**지원되는 `lib/armeabi/libsanangeles.so`의 SHA-256** `fc019e42640be08f54c8689bc7539011fd003db65a29ab37b46c24ed679384a2`
 
 </details>
 
@@ -98,7 +98,7 @@
 | --- | --- |
 | 화면 | 720p, 1080p, **1440p**, 2160p · 30 또는 **60 FPS** · **창 모드** · **수직 동기화 끄기** |
 | 그래픽 | **SMAA 높음** · **이방성 필터링 16배** · **가시거리 6배** · **차량 및 보행자 밀도 2배** |
-| 고급 | XeSS **끄기** / 품질 (1.5×) / 균형 (1.7×) / 성능 (2×) · 세 가지 효과 모두 **끄기** |
+| 고급 | XeSS **끄기** / 품질 (1.5×) / 균형 (1.7×) / 성능 (2×) · 세 가지 효과 모두 **켜기** |
 
 초해상도를 켜면 안티앨리어싱 설정을 변경할 수 없으며, HUD는 출력 해상도로 표시됩니다.
 

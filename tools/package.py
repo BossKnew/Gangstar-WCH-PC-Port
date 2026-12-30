@@ -1,12 +1,11 @@
 """Deploy the host and optionally create one portable, allowlisted release."""
 import argparse
-import hashlib
 import os
 from pathlib import Path
 import shutil
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from game_inputs import PACKS, PC_VERSION, ROOT, active_packs, apk_path
+from game_inputs import LIBRARY_SHA256, PACKS, PC_VERSION, ROOT, active_packs
 
 
 def files(sdk, packs):
@@ -50,18 +49,17 @@ def deploy(release):
     out.mkdir(exist_ok=True)
     archive = out / f'GangstarWCH-PC-{PC_VERSION}-Windows-x64.zip'
     staging = archive.with_suffix('.zip.tmp')
-    digest = hashlib.sha256(apk_path().read_bytes()).hexdigest()
     guide = (ROOT / 'docs/player-guide.txt').read_text('utf-8')
-    guide = guide.replace('{PC_VERSION}', PC_VERSION).replace('{APK_SHA256}', digest)
+    guide = guide.replace('{PC_VERSION}', PC_VERSION).replace('{LIBRARY_SHA256}', LIBRARY_SHA256)
     # No recursive packaging. Exclude installs, user settings, caches, game
     # inputs, generated menus and any unrelated local or debug DLLs.
     with ZipFile(staging, 'w', ZIP_DEFLATED, compresslevel=6) as bundle:
         for name, path in manifest.items():
             bundle.write(path, name)
         bundle.writestr('README.txt', guide.encode('utf-8-sig'))
-        bundle.writestr('GameFiles/Put-APK-here', 'Put your single unmodified 3.1.2 APK here.\r\n')
-        bundle.writestr('GameFiles/Data/Put-extracted-data-here',
-                        'Place the extracted 3.1.2 data pack here or in any subfolder.\r\n')
+        bundle.writestr('GameFiles/Put-APK-and-Extracted-Data-here',
+                        'Put your 3.1.2 APK and extracted data pack anywhere inside GameFiles '
+                        '(nested or non-English folders are supported).\r\n')
     with ZipFile(staging) as bundle:
         if bundle.testzip() is not None:
             raise SystemExit('ZIP integrity check failed')
